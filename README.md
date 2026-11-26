@@ -1,4 +1,4 @@
-# AlphaPulse
+# ElectionPulse
 
 **Fase 2 (atual): Termômetro de Risco Eleitoral, que prevê a volatilidade de cada ativo e mede quanto dela vem das eleições.**
 **Fase 1: monitor de sentimento de notícias financeiras do Ibovespa com IA, com avaliação rigorosa da capacidade de prever o mercado.**
@@ -13,7 +13,7 @@ Projeto prático da disciplina **SIN 323 · Inteligência Artificial** (UFV, 202
 
 **Fase 2 · Termômetro de Risco Eleitoral:** [ideia](#f21-ideia) · [dados](#f22-dados) · [camadas](#f23-variáveis-e-camadas) · [avaliação](#f24-avaliação) · [eventos](#f25-estudo-de-eventos-e-beta-eleitoral-estudo_eventospy) · [resultados](#f26-resultados) · [aplicação](#f27-aplicação-app_riscopy) · [como executar](#f28-como-executar) · [limitações](#f29-limitações)
 
-**Fase 1 · AlphaPulse:**
+**Fase 1 · ElectionPulse:**
 
 1. [Resumo e principais resultados](#1-resumo-e-principais-resultados)
 2. [Problema](#2-problema)
@@ -230,7 +230,7 @@ streamlit run app_risco.py
 
 ## 1. Resumo e principais resultados
 
-O AlphaPulse coleta notícias financeiras reais, mede o sentimento de cada manchete com um modelo de linguagem especializado em finanças (FinBERT-PT-BR, ajustado neste projeto) e combina esse sentimento com o histórico de preços do Ibovespa para tentar antecipar o próximo pregão.
+O ElectionPulse coleta notícias financeiras reais, mede o sentimento de cada manchete com um modelo de linguagem especializado em finanças (FinBERT-PT-BR, ajustado neste projeto) e combina esse sentimento com o histórico de preços do Ibovespa para tentar antecipar o próximo pregão.
 
 O projeto tem duas conclusões, ambas medidas sem vazamento de dados:
 
@@ -650,7 +650,7 @@ O botão **Atualizar preços e notícias** roda o `gerar_base.py`: baixa o últi
 ## 10. Estrutura do repositório
 
 ```
-AlphaPulse/
+ElectionPulse/
 ├── app.py                  # aplicação web (Streamlit)
 ├── servico_app.py          # lógica do app, separada da interface
 ├── config.py               # parâmetros centrais (ativo, período, fontes, modelo)
