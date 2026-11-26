@@ -1,0 +1,21 @@
+escopo,combo,rotulo,ativos,rmse_vol_pp,qlike,r2_log,acuracia_regime,baseline_regime,ativos_melhor_que_har,ganho_vs_anterior_pct,ativos_melhor_que_anterior
+total,persistencia,Persistência (sem IA),12,15.5081,18.0558,0.278019,0.69121,0.526112,1,,0
+total,har,HAR,12,14.2128,78.8243,0.379399,0.630778,0.526112,0,,0
+total,preco|linear,+ preço · Linear (HAR-X),12,8.25284e+09,87.1688,0.126167,0.627712,0.526112,5,1.14501,5
+total,preco|gbm,+ preço · GBM,12,1.94241e+09,42.3956,0.0832794,0.60313,0.526112,1,-8.36253,1
+total,preco_calendario|linear,+ calendário eleitoral (sem notícias) · Linear (HAR-X),12,7.61759e+09,86.3379,0.130042,0.628453,0.526112,7,1.94258,2
+total,preco_calendario|gbm,+ calendário eleitoral (sem notícias) · GBM,12,1.91086e+09,42.0125,0.0859459,0.604445,0.526112,1,1.48505,1
+total,preco_eleicoes|linear,"+ calendário, pesquisas e notícias políticas (sem notícias de mercado) · Linear (HAR-X)",12,6.51302e+09,89.0477,0.125914,0.623694,0.526112,5,-1.62275,0
+total,preco_eleicoes|gbm,"+ calendário, pesquisas e notícias políticas (sem notícias de mercado) · GBM",12,2.52279e+09,66.6501,-0.0456622,0.579672,0.526112,1,-14.873,0
+total,sel_preco_calendario|linear,"+ calendário só se o ativo for sensível (pré-teste, sem notícias) · Linear (HAR-X)",12,8.25284e+09,87.1657,0.128069,0.62834,0.526112,5,0.914336,2
+total,sel_preco_calendario|gbm,"+ calendário só se o ativo for sensível (pré-teste, sem notícias) · GBM",12,1.94241e+09,42.3935,0.0849799,0.603999,0.526112,1,0.548451,1
+eleicoes,persistencia,Persistência (sem IA),12,25.6604,0.81461,-0.29891,0.730066,0.739438,1,,0
+eleicoes,har,HAR,12,22.5973,0.605254,0.100504,0.75462,0.739438,0,,0
+eleicoes,preco|linear,+ preço · Linear (HAR-X),12,2.2222e+10,1.54458,-1.87225,0.75254,0.739438,0,-213.141,0
+eleicoes,preco|gbm,+ preço · GBM,12,5.26782e+09,1.54537,-1.67357,0.733122,0.739438,0,-208.546,0
+eleicoes,preco_calendario|linear,+ calendário eleitoral (sem notícias) · Linear (HAR-X),12,1.93625e+10,1.45033,-1.85766,0.752952,0.739438,4,12.6341,4
+eleicoes,preco_calendario|gbm,+ calendário eleitoral (sem notícias) · GBM,12,5.18683e+09,1.44747,-1.63156,0.743749,0.739438,3,13.0981,3
+eleicoes,preco_eleicoes|linear,"+ calendário, pesquisas e notícias políticas (sem notícias de mercado) · Linear (HAR-X)",12,1.74089e+10,1.49434,-1.85634,0.755492,0.739438,1,-6.15318,1
+eleicoes,preco_eleicoes|gbm,"+ calendário, pesquisas e notícias políticas (sem notícias de mercado) · GBM",12,7.96833e+09,1.54385,-1.82241,0.735361,0.739438,1,-9.15199,0
+eleicoes,sel_preco_calendario|linear,"+ calendário só se o ativo for sensível (pré-teste, sem notícias) · Linear (HAR-X)",12,2.2222e+10,1.48999,-1.86611,0.754367,0.739438,3,7.04237,1
+eleicoes,sel_preco_calendario|gbm,"+ calendário só se o ativo for sensível (pré-teste, sem notícias) · GBM",12,5.26782e+09,1.50837,-1.66022,0.737142,0.739438,2,4.60738,1
