@@ -64,7 +64,8 @@ CONFIG = {
             "PETR4.SA": {"nome": "Petrobras PN",          "grupo": "Estatal federal"},
             "BBAS3.SA": {"nome": "Banco do Brasil ON",    "grupo": "Estatal federal"},
             "CMIG4.SA": {"nome": "Cemig PN",              "grupo": "Estatal estadual"},
-            "ELET3.SA": {"nome": "Eletrobras ON",         "grupo": "Regulado (privatizada em 2022)"},
+            # Eletrobras passou a se chamar Axia Energia em 10/11/2025 (ELET3 -> AXIA3)
+            "AXIA3.SA": {"nome": "Axia (ex-Eletrobras) ON", "grupo": "Regulado (privatizada em 2022)"},
             "SBSP3.SA": {"nome": "Sabesp ON",             "grupo": "Regulado (privatizada em 2024)"},
             "ITUB4.SA": {"nome": "Itaú Unibanco PN",      "grupo": "Banco privado"},
             "BBDC4.SA": {"nome": "Bradesco PN",           "grupo": "Banco privado"},

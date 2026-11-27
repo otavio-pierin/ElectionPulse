@@ -42,9 +42,9 @@ st.markdown(f"""
 </style>""", unsafe_allow_html=True)
 
 CAMADAS_APP = {
+    "preco_calendario": "Preço + calendário eleitoral (desde 2009)",
     "sel_preco_calendario": "Automático: calendário só nos ativos sensíveis (desde 2009)",
     "sel_calendario": "Automático, com notícias de mercado (desde 2018)",
-    "preco_calendario": "Preço + calendário eleitoral (desde 2009)",
     "preco_eleicoes": "Preço + calendário + pesquisas (desde 2009)",
     "calendario": "Preço + notícias + calendário (desde 2018)",
     "eleicoes": "Preço + notícias + calendário + pesquisas (desde 2018)",

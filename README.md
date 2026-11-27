@@ -1,4 +1,4 @@
-# ElectionPulse
+# AlphaPulse
 
 **Fase 2 (atual): Termômetro de Risco Eleitoral, que prevê a volatilidade de cada ativo e mede quanto dela vem das eleições.**
 **Fase 1: monitor de sentimento de notícias financeiras do Ibovespa com IA, com avaliação rigorosa da capacidade de prever o mercado.**
@@ -13,7 +13,7 @@ Projeto prático da disciplina **SIN 323 · Inteligência Artificial** (UFV, 202
 
 **Fase 2 · Termômetro de Risco Eleitoral:** [ideia](#f21-ideia) · [dados](#f22-dados) · [camadas](#f23-variáveis-e-camadas) · [avaliação](#f24-avaliação) · [eventos](#f25-estudo-de-eventos-e-beta-eleitoral-estudo_eventospy) · [resultados](#f26-resultados) · [aplicação](#f27-aplicação-app_riscopy) · [como executar](#f28-como-executar) · [limitações](#f29-limitações)
 
-**Fase 1 · ElectionPulse:**
+**Fase 1 · AlphaPulse:**
 
 1. [Resumo e principais resultados](#1-resumo-e-principais-resultados)
 2. [Problema](#2-problema)
@@ -71,7 +71,7 @@ Os ativos foram escolhidos para comparar grupos com exposições diferentes ao g
 | Índice e câmbio | Ibovespa, dólar (USD/BRL) |
 | Estatais federais | Petrobras (PETR4), Banco do Brasil (BBAS3) |
 | Estatal estadual | Cemig (CMIG4) |
-| Regulados, privatizados no período | Eletrobras (ELET3, 2022), Sabesp (SBSP3, 2024) |
+| Regulados, privatizados no período | Axia, ex-Eletrobras (AXIA3, antigo ELET3, 2022), Sabesp (SBSP3, 2024) |
 | Bancos privados | Itaú (ITUB4), Bradesco (BBDC4) |
 | Exportadoras | Vale (VALE3), Suzano (SUZB3) |
 | Industrial e consumo | WEG (WEGE3), Ambev (ABEV3) |
@@ -90,7 +90,7 @@ Os ativos foram escolhidos para comparar grupos com exposições diferentes ao g
 
 O calendário entra **para o período previsto**: como as datas da eleição são oficiais e conhecidas, na sexta-feira antes do 1º turno o modelo já sabe que a semana prevista contém o voto. As pesquisas entram só a partir da **data de divulgação** (fim do campo + 2 dias quando a data não é informada), para não usar informação futura.
 
-**Modo seletivo (pré-teste).** Com poucas eleições na amostra, as variáveis eleitorais ajudam os ativos realmente sensíveis e atrapalham os demais, porque o modelo aprende ruído. Por isso há uma variante que, em cada reajuste do walk-forward, estima o beta eleitoral (seção F2.5) **só com os dados de treino** e usa a camada de calendário apenas se o efeito for positivo e significativo (p < 0,10); caso contrário, fica com a camada anterior. É o modo padrão do app.
+**Modo seletivo (pré-teste).** Com poucas eleições na amostra, as variáveis eleitorais ajudam os ativos realmente sensíveis e atrapalham os demais, porque o modelo aprende ruído. Por isso há uma variante que, em cada reajuste do walk-forward, estima o beta eleitoral (seção F2.5) **só com os dados de treino** e usa a camada de calendário apenas se o efeito for positivo e significativo (p < 0,10); caso contrário, fica com a camada anterior. Com os dados reais (teste 2021–2026), o calendário aplicado a todos os ativos foi melhor que o modo seletivo, por isso é o padrão do app.
 
 Como as notícias só existem desde 2018, cada camada eleitoral tem também uma versão **sem notícias de mercado**, que usa o histórico inteiro desde 2009 e cobre as eleições de 2010, 2014 e 2018 no treino.
 
@@ -230,7 +230,7 @@ streamlit run app_risco.py
 
 ## 1. Resumo e principais resultados
 
-O ElectionPulse coleta notícias financeiras reais, mede o sentimento de cada manchete com um modelo de linguagem especializado em finanças (FinBERT-PT-BR, ajustado neste projeto) e combina esse sentimento com o histórico de preços do Ibovespa para tentar antecipar o próximo pregão.
+O AlphaPulse coleta notícias financeiras reais, mede o sentimento de cada manchete com um modelo de linguagem especializado em finanças (FinBERT-PT-BR, ajustado neste projeto) e combina esse sentimento com o histórico de preços do Ibovespa para tentar antecipar o próximo pregão.
 
 O projeto tem duas conclusões, ambas medidas sem vazamento de dados:
 
@@ -650,7 +650,7 @@ O botão **Atualizar preços e notícias** roda o `gerar_base.py`: baixa o últi
 ## 10. Estrutura do repositório
 
 ```
-ElectionPulse/
+AlphaPulse/
 ├── app.py                  # aplicação web (Streamlit)
 ├── servico_app.py          # lógica do app, separada da interface
 ├── config.py               # parâmetros centrais (ativo, período, fontes, modelo)

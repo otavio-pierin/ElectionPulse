@@ -123,6 +123,32 @@ def preparar(base, h):
     return base
 
 
+def combos_viaveis(base, camadas, modelos, args, ticker):
+    """
+    Descarta, para este ativo, as camadas cujas variáveis não têm dados suficientes
+    (ex.: notícias de mercado ou políticas que não foram coletadas) e explica o motivo,
+    em vez de deixar uma coluna vazia derrubar todas as camadas.
+    """
+    base = preparar(base, args.horizonte)
+    fim_teste = base.index[-1]
+    minimo = args.min_treino + args.passo
+    validas = {}
+    for c in camadas:
+        ok = base[CAMADAS[c]].notna().all(axis=1)
+        validas[c] = int(ok.sum())
+    manter = [c for c in camadas if validas[c] >= minimo]
+    for c in camadas:
+        if c in manter:
+            continue
+        vazias = [f"{f} ({int(base[f].notna().sum())} dias válidos)" for f in CAMADAS[c]
+                  if base[f].notna().sum() < minimo]
+        print(f"[AVISO] {ticker}: camada '{c}' ignorada; só {validas[c]} dias com todas as variáveis "
+              f"(mínimo {minimo}). Colunas com falta de dados: {', '.join(vazias) or 'combinação delas'}")
+    if not manter:
+        print(f"[AVISO] {ticker}: nenhuma camada tem dados suficientes até {fim_teste:%d/%m/%Y}")
+    return combinacoes(manter, modelos) if manter else []
+
+
 def avaliar_ativo(base, combos, args):
     h = args.horizonte
     base = preparar(base, h)
@@ -275,14 +301,18 @@ def main():
             continue
         inicio = time.time()
         base = pd.read_csv(caminho, index_col="Data", parse_dates=True)
-        prev, cf, folds, real, sens = avaliar_ativo(base, combos, a)
+        combos_t = combos_viaveis(base, a.camadas, a.modelos, a, t)
+        if not combos_t:
+            continue
+        prev, cf, folds, real, sens = avaliar_ativo(base, combos_t, a)
         if folds == 0:
-            print(f"[AVISO] {t}: histórico insuficiente para o período de teste")
+            print(f"[AVISO] {t}: histórico insuficiente para o período de teste "
+                  f"(teste a partir de {a.inicio_teste}, mínimo de {a.min_treino} pregões de treino)")
             continue
         prev_df = tabela_previsoes(base, prev, cf, real, a.horizonte, sens)
         prev_df.to_csv(os.path.join(rc["resultados"], f"previsoes_{slug(t)}_h{a.horizonte}_{a.tag}.csv"),
                        float_format="%.8g")
-        linhas = medir(prev_df, combos, a.horizonte, E.janelas_eleitorais(prev_df.index))
+        linhas = medir(prev_df, combos_t, a.horizonte, E.janelas_eleitorais(prev_df.index))
         for l in linhas:
             l["ativo"] = t
         detalhe += linhas

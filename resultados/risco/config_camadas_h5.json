@@ -1,0 +1,38 @@
+{
+  "ativos": [
+    "^BVSP",
+    "BRL=X",
+    "PETR4.SA",
+    "BBAS3.SA",
+    "CMIG4.SA",
+    "AXIA3.SA",
+    "SBSP3.SA",
+    "ITUB4.SA",
+    "BBDC4.SA",
+    "VALE3.SA",
+    "SUZB3.SA",
+    "WEGE3.SA",
+    "ABEV3.SA"
+  ],
+  "camadas": [
+    "har",
+    "preco",
+    "noticias",
+    "calendario",
+    "eleicoes",
+    "preco_calendario",
+    "preco_eleicoes"
+  ],
+  "modelos": [
+    "linear",
+    "gbm"
+  ],
+  "lstm": false,
+  "horizonte": 5,
+  "inicio_teste": "2021-01-01",
+  "passo": 126,
+  "val": 252,
+  "min_treino": 500,
+  "seed": 42,
+  "tag": "camadas"
+}

@@ -111,7 +111,7 @@ def percentil(serie_hist, valor):
     return float((s < valor).mean() * 100) if len(s) else np.nan
 
 
-def previsao_atual(ticker, camada="sel_preco_calendario", modelo="linear", h=5):
+def previsao_atual(ticker, camada="preco_calendario", modelo="linear", h=5):
     base = ler_base(ticker)
     if base is None:
         return None
@@ -165,7 +165,7 @@ def nivel(termometro):
     return "Extremo", "#B3392F"
 
 
-def ranking(camada="sel_preco_calendario", modelo="linear", h=5):
+def ranking(camada="preco_calendario", modelo="linear", h=5):
     linhas = []
     betas = ler_resultado("beta_eleitoral.csv")
     for t in bases_disponiveis():
@@ -196,7 +196,7 @@ def correlacoes(tickers, janela=126):
     return df.corr()
 
 
-def risco_carteira(pesos, camada="sel_preco_calendario", modelo="linear", h=5, prev=None):
+def risco_carteira(pesos, camada="preco_calendario", modelo="linear", h=5, prev=None):
     """
     Volatilidade da carteira = sqrt(w' D C D w): D = volatilidades previstas por ativo,
     C = correlação dos retornos nos últimos 6 meses. A parcela eleitoral é a diferença para a

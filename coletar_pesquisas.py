@@ -28,10 +28,16 @@ import requests
 
 CABECALHOS = {"User-Agent": "AlphaPulse/1.0 (projeto academico UFV; pesquisa de mercado)"}
 API = "https://{lang}.wikipedia.org/w/api.php"
-PAGINAS = {
-    "en": "Opinion polling for the {ano} Brazilian presidential election",
-    "pt": "Pesquisas eleitorais para a eleição presidencial no Brasil em {ano}",
-}
+# Páginas tentadas em ordem. Em alguns anos (ex.: 2014) não há página só de pesquisas e
+# as tabelas ficam no artigo da eleição.
+PAGINAS = [
+    ("en", "Opinion polling for the {ano} Brazilian presidential election"),
+    ("pt", "Pesquisas eleitorais para a eleição presidencial no Brasil em {ano}"),
+    ("en", "{ano} Brazilian presidential election"),
+    ("en", "{ano} Brazilian general election"),
+    ("pt", "Eleição presidencial no Brasil em {ano}"),
+    ("pt", "Eleições gerais no Brasil em {ano}"),
+]
 MESES = {
     "jan": 1, "feb": 2, "fev": 2, "mar": 3, "apr": 4, "abr": 4, "may": 5, "mai": 5, "jun": 6,
     "jul": 7, "aug": 8, "ago": 8, "sep": 9, "set": 9, "sept": 9, "oct": 10, "out": 10,
@@ -160,8 +166,8 @@ def ler_tabela(df, ano):
     return pd.DataFrame(saida)
 
 
-def baixar_html(ano, lang):
-    params = {"action": "parse", "page": PAGINAS[lang].format(ano=ano), "prop": "text",
+def baixar_html(ano, lang, pagina):
+    params = {"action": "parse", "page": pagina.format(ano=ano), "prop": "text",
               "format": "json", "redirects": 1, "formatversion": 2}
     r = requests.get(API.format(lang=lang), params=params, headers=CABECALHOS, timeout=60)
     r.raise_for_status()
@@ -172,14 +178,15 @@ def baixar_html(ano, lang):
 
 
 def coletar_ano(ano):
-    for lang in ("en", "pt"):
+    for lang, pagina in PAGINAS:
+        nome = pagina.format(ano=ano)
         try:
-            html = baixar_html(ano, lang)
+            html = baixar_html(ano, lang, pagina)
         except requests.RequestException as e:
-            print(f"   [{ano}/{lang}] erro de rede: {e}")
+            print(f"   [{lang}] {nome}: erro de rede: {e}")
             continue
         if not html:
-            print(f"   [{ano}/{lang}] página não encontrada")
+            print(f"   [{lang}] {nome}: página não encontrada")
             continue
         try:
             tabelas = pd.read_html(io.StringIO(html))
@@ -188,13 +195,16 @@ def coletar_ano(ano):
         partes = [ler_tabela(t, ano) for t in tabelas]
         partes = [p for p in partes if not p.empty]
         if not partes:
-            print(f"   [{ano}/{lang}] nenhuma tabela de pesquisas reconhecida")
+            print(f"   [{lang}] {nome}: nenhuma tabela de pesquisas reconhecida")
             continue
         df = pd.concat(partes, ignore_index=True)
         df["data_fim_campo"] = pd.to_datetime(df["data_fim_campo"])
         # só o ciclo da eleição (do início do ano anterior até o fim de outubro)
         df = df[(df["data_fim_campo"] >= f"{ano - 1}-01-01") & (df["data_fim_campo"] <= f"{ano}-10-31")]
         df = df.drop_duplicates(["data_fim_campo", "instituto", "turno", "lead"])
+        if len(df) < 10:                 # poucas linhas: provavelmente não é a tabela de pesquisas
+            print(f"   [{lang}] {nome}: só {len(df)} linhas reconhecidas, tentando a próxima página")
+            continue
         df["fonte"] = f"wikipedia-{lang}"
         print(f"   [{ano}/{lang}] {len(df)} pesquisas "
               f"({(df['turno'] == '1').sum()} de 1º turno, {(df['turno'] == '2').sum()} de 2º turno)")
@@ -233,7 +243,13 @@ def main():
     partes = [p for p in partes if not p.empty]
     if not partes:
         raise SystemExit("Nenhuma pesquisa coletada. Verifique a conexão ou preencha o CSV manualmente.")
-    final = pd.concat(partes, ignore_index=True).sort_values("data_fim_campo")
+    final = pd.concat(partes, ignore_index=True)
+    if os.path.exists(a.saida):
+        # mantém os anos que não foram coletados agora (permite: --anos 2014)
+        antigo = pd.read_csv(a.saida, parse_dates=["data_fim_campo"])
+        antigo = antigo[~antigo["ano"].isin(final["ano"].unique())]
+        final = pd.concat([antigo, final], ignore_index=True)
+    final = final.sort_values("data_fim_campo")
     os.makedirs(os.path.dirname(a.saida) or ".", exist_ok=True)
     final.to_csv(a.saida, index=False, date_format="%Y-%m-%d")
     print(f"\n[SALVO] {a.saida}: {len(final)} pesquisas")
