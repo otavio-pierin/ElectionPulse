@@ -1,15 +1,19 @@
 """
-Gera as tabelas de resultados do README (seção F2.6) a partir dos CSVs de resultados/risco/.
+Gera as tabelas de resultados do README a partir dos CSVs de resultados/risco/.
 
-Lê metricas_<tag>_h<h>.csv (métricas por ativo, saída de main_risco.py) e beta_eleitoral.csv
-(saída de estudo_eventos.py) e imprime as tabelas em Markdown, no mesmo formato do README.
+Lê metricas_<tag>_h<h>.csv (métricas por ativo, saída de main_risco.py), beta_eleitoral.csv
+(saída de estudo_eventos.py) e agenda_efeitos.csv (saída de agenda.py) e imprime as tabelas
+em Markdown, no mesmo formato do README.
 As médias são refeitas a partir das métricas por ativo, o que permite excluir ativos com
 dados inválidos (--excluir) sem rodar o walk-forward de novo.
 
 Uso:
     python tabelas_resultados.py                                   (experimento "camadas", h = 5)
-    python tabelas_resultados.py --tag longo --excluir SUZB3.SA
-    python tabelas_resultados.py --beta --excluir SUZB3.SA         (tabela do beta eleitoral)
+    python tabelas_resultados.py --tag longo
+    python tabelas_resultados.py --tag agenda                      (camadas com Copom e FOMC)
+    python tabelas_resultados.py --beta                            (tabela do beta eleitoral)
+    python tabelas_resultados.py --agenda                          (efeito de cada evento da agenda)
+    python tabelas_resultados.py --tag longo --excluir PETR4.SA    (refaz as médias sem um ativo)
 """
 
 import argparse
@@ -100,13 +104,46 @@ def tabela_beta(beta, excluir):
     return "\n".join(linhas)
 
 
+def tabela_agenda(ef, excluir):
+    """Volatilidade a mais no pregão de cada tipo de evento (contra dias comuns do mesmo dia da semana)."""
+    tipos = {"copom": "Copom", "fomc": "FOMC", "turno1": "1º turno", "turno2": "2º turno"}
+    tipos = {t: n for t, n in tipos.items() if t in set(ef["tipo"])}
+    ef = ef[~ef["ativo"].isin(excluir)]
+    ordem = list(dict.fromkeys(ef["ativo"]))
+
+    def celula(x):
+        if x is None or not np.isfinite(x["efeito_pct"]):
+            return "–"
+        v = f"{br_sinal(x['efeito_pct'])}%"
+        return f"**{v}**" if x["p_valor"] < SIG else v
+
+    linhas = ["| Ativo | Grupo | " + " | ".join(tipos.values()) + " |",
+              "|---|---|" + "---|" * len(tipos)]
+    idx = ef.set_index(["ativo", "tipo"])
+    for a in ordem:
+        nome, grupo = ef.loc[ef["ativo"] == a, ["nome", "grupo"]].iloc[0]
+        cels = [celula(idx.loc[(a, t)]) if (a, t) in idx.index else "–" for t in tipos]
+        linhas.append(f"| {nome} | {grupo} | " + " | ".join(cels) + " |")
+    eventos = " | ".join(f"{int(ef.loc[ef['tipo'] == t, 'eventos'].median())}" for t in tipos)
+    sig = " | ".join(f"{int((ef.loc[ef['tipo'] == t, 'p_valor'] < SIG).sum())}/{len(ordem)}" for t in tipos)
+    linhas.append(f"| *Eventos por ativo (mediana)* | | {eventos} |")
+    linhas.append(f"| *Ativos com efeito significativo* | | {sig} |")
+    return "\n".join(linhas)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Tabelas de resultados em Markdown para o README.")
     ap.add_argument("--tag", default="camadas")
     ap.add_argument("--horizonte", type=int, default=5)
     ap.add_argument("--excluir", nargs="*", default=[], help="ativos com dados inválidos")
     ap.add_argument("--beta", action="store_true", help="imprime a tabela do beta eleitoral")
+    ap.add_argument("--agenda", action="store_true", help="imprime o efeito de cada evento da agenda")
     a = ap.parse_args()
+
+    if a.agenda:
+        ef = pd.read_csv(os.path.join(RC["resultados"], "agenda_efeitos.csv"))
+        print(tabela_agenda(ef, a.excluir))
+        return
 
     if a.beta:
         beta = pd.read_csv(os.path.join(RC["resultados"], "beta_eleitoral.csv"))

@@ -11,6 +11,8 @@ Camadas (cada uma acrescenta variáveis à anterior):
   preco_calendario / preco_eleicoes   as mesmas sem notícias de mercado (permitem usar 2009-2026)
   sel_*            calendário só nos ativos em que o beta eleitoral, estimado só com o treino,
                    é positivo e significativo (gerada automaticamente quando as duas camadas rodam)
+  preco_agenda     + agenda de eventos fora das eleições: reuniões do Copom e do FOMC (agenda.py)
+  preco_calendario_agenda   calendário eleitoral + agenda Copom/FOMC
 
 Referências sem IA: "persistencia" (a volatilidade dos próximos h dias será igual à dos
 últimos h dias) e o HAR estimado por mínimos quadrados.
@@ -20,6 +22,7 @@ Uso:
     python main_risco.py --camadas har preco preco_calendario preco_eleicoes --inicio-teste 2013-01-01 --tag longo
     python main_risco.py --horizonte 20
     python main_risco.py --lstm                                    (inclui o LSTM; mais lento)
+    python main_risco.py --camadas har preco preco_agenda preco_calendario preco_calendario_agenda --inicio-teste 2013-01-01 --tag agenda
 
 Saídas em resultados/risco/:
     resumo_<tag>_h<h>.csv      médias entre ativos por modelo e camada (tabela da apresentação)
@@ -35,6 +38,7 @@ import time
 import numpy as np
 import pandas as pd
 
+import agenda as A
 import eleicoes as E
 import volatilidade as V
 from avaliacao_vol import diebold_mariano, metricas, qlike
@@ -54,16 +58,21 @@ CAMADAS = {
     "eleicoes": _N + ELEITORAIS,
     "preco_calendario": _P + CALENDARIO,
     "preco_eleicoes": _P + ELEITORAIS,
+    "preco_agenda": _P + A.FEATURES_AGENDA,
+    "preco_calendario_agenda": _P + CALENDARIO + A.FEATURES_AGENDA,
 }
 ANTERIOR = {"preco": "har", "noticias": "preco", "calendario": "noticias", "eleicoes": "calendario",
-            "preco_calendario": "preco", "preco_eleicoes": "preco_calendario"}
+            "preco_calendario": "preco", "preco_eleicoes": "preco_calendario",
+            "preco_agenda": "preco", "preco_calendario_agenda": "preco_calendario"}
 NOMES = {"persistencia": "Persistência (sem IA)", "har": "HAR", "preco": "+ preço",
          "noticias": "+ notícias", "calendario": "+ calendário eleitoral",
          "eleicoes": "+ calendário, pesquisas e notícias políticas",
          "preco_calendario": "+ calendário eleitoral (sem notícias)",
          "preco_eleicoes": "+ calendário, pesquisas e notícias políticas (sem notícias de mercado)",
          "sel_calendario": "+ calendário só se o ativo for sensível (pré-teste)",
-         "sel_preco_calendario": "+ calendário só se o ativo for sensível (pré-teste, sem notícias)"}
+         "sel_preco_calendario": "+ calendário só se o ativo for sensível (pré-teste, sem notícias)",
+         "preco_agenda": "+ agenda Copom e FOMC (sem notícias)",
+         "preco_calendario_agenda": "+ calendário eleitoral + agenda Copom e FOMC (sem notícias)"}
 
 # Variante seletiva: em cada reajuste, estima o beta eleitoral só com o treino e usa a camada
 # de calendário apenas se o ativo mostrou sensibilidade (p < 0,10 e efeito positivo).
@@ -117,9 +126,13 @@ def anterior_de(camada, modelo):
 # Walk-forward por ativo
 # -----------------------------------------------------------------------------------
 def preparar(base, h):
-    """Troca o calendário do dia pelo calendário dos próximos h pregões (conhecido de antemão)."""
+    """
+    Troca o calendário do dia pelo calendário dos próximos h pregões (conhecido de antemão)
+    e acrescenta a agenda Copom/FOMC do mesmo período.
+    """
     base = base.copy()
     base[E.FEATURES_CALENDARIO] = E.calendario_a_frente(base.index, h)
+    base[A.FEATURES_AGENDA] = A.agenda_a_frente(base.index, h)
     return base
 
 

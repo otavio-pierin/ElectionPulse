@@ -15,7 +15,7 @@ Projeto prático da disciplina **SIN 323 · Inteligência Artificial** (UFV, 202
 
 ## Sumário
 
-**Fase 2 · Sismo:** [ideia](#f21-ideia) · [dados](#f22-dados) · [camadas](#f23-variáveis-e-camadas) · [avaliação](#f24-avaliação) · [eventos](#f25-estudo-de-eventos-e-beta-eleitoral-estudo_eventospy) · [resultados](#f26-resultados) · [aplicação](#f27-aplicação-app_riscopy) · [como executar](#f28-como-executar) · [limitações](#f29-limitações)
+**Fase 2 · Sismo:** [ideia](#f21-ideia) · [dados](#f22-dados) · [camadas](#f23-variáveis-e-camadas) · [avaliação](#f24-avaliação) · [eventos](#f25-estudo-de-eventos-e-beta-eleitoral-estudo_eventospy) · [agenda](#f26-agenda-de-eventos-agendapy) · [resultados](#f27-resultados) · [aplicação](#f28-aplicação-app_riscopy) · [como executar](#f29-como-executar) · [limitações](#f210-limitações)
 
 **Fase 1 · AlphaPulse:**
 
@@ -91,6 +91,7 @@ Os ativos foram escolhidos para comparar grupos com exposições diferentes ao g
 | **+ notícias** | Sentimento médio do dia e de 5 dias, quantidade de notícias, fração de negativas |
 | **+ calendário eleitoral** | Fração dos próximos *h* pregões em campanha, entre turnos e na semana após um turno |
 | **+ pesquisas e notícias políticas** | Proximidade do voto, pré-campanha, número de pesquisas divulgadas em 14 dias, competitividade = exp(−diferença/5 p.p.), choque = \|variação da diferença em 7 dias\|, tom e volume das notícias políticas |
+| **+ agenda** (seção F2.6) | Fração dos próximos *h* pregões com reação a uma reunião do Copom e a uma do FOMC |
 
 O calendário entra **para o período previsto**: como as datas da eleição são oficiais e conhecidas, na sexta-feira antes do 1º turno o modelo já sabe que a semana prevista contém o voto. As pesquisas entram só a partir da **data de divulgação** (fim do campo + 2 dias quando a data não é informada), para não usar informação futura.
 
@@ -115,9 +116,64 @@ Como as notícias só existem desde 2018, cada camada eleitoral tem também uma 
 - **Eventos de turno** (MacKinlay, 1997): volatilidade anormal nos 5 pregões após cada turno, em relação a um HAR estimado antes da campanha, e retorno anormal acumulado pelo modelo de mercado contra o Ibovespa.
 - **Curva média**: volatilidade anormal por dia, de 20 pregões antes a 20 depois do voto, por grupo de ativos.
 
-### F2.6 Resultados
+### F2.6 Agenda de eventos (`agenda.py`)
 
-Rodada com dados reais em 28/11/2026 (preços até 27/11/2026), 13 ativos, horizonte de 5 pregões. Todas as tabelas abaixo saem de `python tabelas_resultados.py` (veja [como executar](#f28-como-executar)).
+Fora dos anos eleitorais, os eventos com data marcada que mais mexem com a bolsa são as decisões de juros. A agenda junta aos marcos eleitorais as reuniões ordinárias do **Copom** (Selic) e do **FOMC** (juros nos EUA), de 2009 a 2027, e é usada de três formas:
+
+1. **No app**, a aba 📅 Agenda lista os próximos eventos com o pregão em que o mercado reage, e o Painel mostra o próximo evento. O Copom anuncia a decisão depois do fechamento da B3, então a reação vem no pregão seguinte; o FOMC anuncia às 14h de Washington, com a B3 aberta, então a reação é no mesmo dia.
+2. **No estudo de eventos**, mede quanto a volatilidade sobe no pregão de cada evento. Para cada pregão, a volatilidade anormal é o log da variância do dia menos o esperado por um HAR estimado só com os 250 pregões anteriores. O pregão do evento é comparado com os pregões comuns do mesmo dia da semana (placebo), com teste de Welch unilateral. O placebo importa: no dólar, as quintas-feiras comuns já são mais agitadas, e o Copom quase sempre cai numa quinta.
+3. **Na previsão**, duas camadas novas recebem a fração dos próximos *h* pregões com reação a cada reunião: `preco_agenda` (preço + Copom e FOMC) e `preco_calendario_agenda` (preço + calendário eleitoral + Copom e FOMC). Como as datas são divulgadas com meses de antecedência, não há vazamento, assim como no calendário eleitoral.
+
+| Datas | Fonte |
+|---|---|
+| Copom, 2009 a nov/2026 | API de atas do Banco Central (`python agenda.py --conferir` compara a lista com a API: as 143 reuniões conferem) |
+| Copom, dez/2026 e 2027 | Calendário divulgado pelo Banco Central em 23/06/2026 |
+| FOMC, 2009 a 2027 | Calendário do Federal Reserve (`fomccalendars.htm` e páginas históricas de cada ano) |
+
+**Quanto o risco sobe no pregão do evento** (em relação a um pregão comum do mesmo dia da semana; em negrito, p < 0,05; de 2010 a 2026):
+
+| Ativo | Grupo | Copom | FOMC | 1º turno | 2º turno |
+|---|---|---|---|---|---|
+| Ibovespa | Índice | **+18,6%** | **+8,3%** | +115,5% | **+238,4%** |
+| Dólar (USD/BRL) | Câmbio | +6,8% | −12,0% | **+176,2%** | **+143,7%** |
+| Petrobras PN | Estatal federal | **+16,8%** | +1,7% | **+171,6%** | **+188,6%** |
+| Banco do Brasil ON | Estatal federal | **+11,1%** | +4,1% | **+210,6%** | +175,1% |
+| Cemig PN | Estatal estadual | +4,0% | +3,5% | **+164,3%** | **+202,3%** |
+| Axia (ex-Eletrobras) ON | Regulado (privatizada em 2022) | **+12,1%** | +3,2% | **+162,8%** | **+221,9%** |
+| Sabesp ON | Regulado (privatizada em 2024) | **+6,0%** | **+10,1%** | **+229,8%** | **+136,6%** |
+| Itaú Unibanco PN | Banco privado | **+14,6%** | **+5,4%** | **+198,5%** | +79,4% |
+| Bradesco PN | Banco privado | **+12,8%** | **+8,7%** | **+301,0%** | **+214,3%** |
+| Vale ON | Exportadora | **+8,8%** | **+8,8%** | +61,4% | **+109,3%** |
+| Suzano ON | Exportadora | **+8,4%** | +2,5% | – | – |
+| WEG ON | Industrial privada | +2,9% | **+12,1%** | **+86,6%** | **+150,8%** |
+| Ambev ON | Consumo | **+11,0%** | **+9,0%** | **+124,6%** | +48,7% |
+| *Eventos por ativo (mediana)* | | 135 | 135 | 5 | 5 |
+| *Ativos com efeito significativo* | | 10/13 | 7/13 | 10/13 | 9/13 |
+
+Em média, o pregão após o Copom tem volatilidade 10,3% acima de um dia comum, e o efeito é significativo em 10 dos 13 ativos (o maior é no Ibovespa, +18,6%, e na Petrobras, +16,8%). O FOMC tem efeito menor (+5,0% em média, 7 de 13 ativos). No dólar, o FOMC aparece com sinal negativo, o que pode vir de o "dia" da cotação de câmbio no Yahoo não coincidir com o pregão da B3. O primeiro pregão após um turno eleitoral é muito mais agitado (+160% em média), mas há só 5 eleições por ativo. A Suzano não tem eleições suficientes com histórico para o HAR.
+
+**A agenda melhora a previsão?** Teste longo 2013–2026, 13 ativos, h = 5 (mesmo protocolo e mesmas bases do teste longo da seção F2.7, por isso as linhas em comum são iguais):
+
+| Modelo | QLIKE | Ganho sobre o HAR | RMSE (p.p.) | R² (log) | Acurácia de regime | Ganho sobre a base (p.p.) | Ativos com acurácia significativa | Melhor que o HAR (DM) | Melhor que a camada anterior (DM) |
+|---|---|---|---|---|---|---|---|---|---|
+| Persistência (sem IA) | 0,338 | −36,1% | 16,1 | 0,19 | 67,6% | +15,8 | 13/13 | 0/13 | – |
+| HAR | 0,248 | – | 13,9 | 0,33 | 63,9% | +12,2 | 12/13 | – | – |
+| + preço · Linear | 0,243 | +2,1% | 13,6 | 0,35 | 63,8% | +12,1 | 12/13 | 5/13 | 5/13 (+2,1%) |
+| + preço · GBM | 0,274 | −10,6% | 14,8 | 0,25 | 61,7% | +10,0 | 12/13 | 0/13 | 0/13 (−12,9%) |
+| + agenda Copom e FOMC · Linear | 0,242 | +2,3% | 13,6 | 0,36 | 63,9% | +12,2 | 12/13 | 5/13 | 2/13 (+0,4%) |
+| + agenda Copom e FOMC · GBM | 0,273 | −10,0% | 14,8 | 0,26 | 62,1% | +10,4 | 12/13 | 0/13 | 2/13 (+0,6%) |
+| + calendário eleitoral · Linear | 0,238 | +4,2% | 13,6 | 0,36 | 64,0% | +12,2 | 12/13 | 8/13 | 1/13 (+2,0%) |
+| + calendário eleitoral · GBM | 0,269 | −8,4% | 14,8 | 0,26 | 62,0% | +10,2 | 12/13 | 0/13 | 1/13 (+1,9%) |
+| **+ calendário eleitoral + agenda Copom e FOMC · Linear** | **0,237** | +4,3% | 13,6 | 0,36 | 64,1% | +12,4 | 12/13 | 7/13 | 2/13 (+0,2%) |
+| + calendário eleitoral + agenda Copom e FOMC · GBM | 0,269 | −8,4% | 14,7 | 0,26 | 62,3% | +10,6 | 12/13 | 0/13 | 1/13 (+0,2%) |
+| + calendário só se o ativo for sensível (pré-teste) · Linear | 0,240 | +3,0% | 13,6 | 0,36 | 63,9% | +12,1 | 12/13 | 6/13 | 0/13 (+0,7%) |
+| + calendário só se o ativo for sensível (pré-teste) · GBM | 0,272 | −9,7% | 14,8 | 0,25 | 61,8% | +10,0 | 12/13 | 0/13 | 1/13 (+0,6%) |
+
+A agenda melhora pouco a previsão de 5 pregões: +0,4% sobre a camada de preço, com melhora significativa só no Ibovespa e na Ambev. Juntando calendário eleitoral e agenda, o modelo tem o menor QLIKE de todos (0,237), mas a diferença para o calendário sozinho (0,238) é pequena. Isso é coerente com o estudo de eventos: um dia com 10% a mais de volatilidade muda pouco a média de uma semana inteira. O valor da agenda está mais em avisar quando vem o dia agitado (aba Agenda) do que em mudar a previsão semanal.
+
+### F2.7 Resultados
+
+Rodada com dados reais em 28/11/2026 (preços até 27/11/2026), 13 ativos, horizonte de 5 pregões. Todas as tabelas abaixo saem de `python tabelas_resultados.py` (veja [como executar](#f29-como-executar)).
 
 **Como ler.** QLIKE é a perda principal (Patton, 2011): quanto menor, melhor. "Ganho sobre o HAR" compara o QLIKE médio com o do HAR. Acurácia de regime é o acerto em "a volatilidade dos próximos 5 pregões fica acima ou abaixo da mediana do último ano"; a base é chutar sempre a classe mais comum. As três últimas colunas contam em quantos ativos o resultado foi significativo a 5%: acurácia acima da base (teste binomial em dias não sobrepostos) e QLIKE menor que o do HAR ou da camada anterior (Diebold-Mariano com Newey-West). Entre parênteses, o ganho médio de QLIKE sobre a camada anterior. Em negrito, o menor QLIKE.
 
@@ -228,7 +284,7 @@ A Suzano entra com 3 eleições (2018, 2022 e 2026), porque o papel só é negoc
 
 **Teste com dados sintéticos.** Antes dos dados reais, o pipeline foi testado com séries simuladas de 13 ativos em que plantamos um efeito eleitoral conhecido, maior nas estatais e quase nulo nas exportadoras, industrial e consumo. O estudo de eventos recuperou a ordem dos grupos (estatais federais, câmbio e índice com o maior efeito, significativo; exportadoras, industrial e consumo perto de zero). Na previsão (teste de 2013 a 2026, só nas janelas eleitorais), o QLIKE médio foi 0,360 no HAR, 0,356 com preço, 0,329 com o calendário eleitoral e **0,324 no modo seletivo**, que também teve o menor RMSE entre as versões eleitorais. A camada de calendário sozinha melhorou muito os ativos com efeito forte (Petrobras: 0,38 contra 0,70) e piorou os ativos sem efeito; o pré-teste resolveu isso. As variáveis de pesquisa, com poucas eleições para aprender, pioraram o resultado. É o comportamento esperado com dados reais, e mostra por que cada camada precisa ser medida.
 
-### F2.7 Aplicação (`app_risco.py`)
+### F2.8 Aplicação (`app_risco.py`)
 
 ![Painel do Sismo (dados sintéticos de teste)](docs/app_risco_painel.png)
 
@@ -236,7 +292,8 @@ A Suzano entra com 3 eleições (2018, 2022 e 2026), porque o papel só é negoc
 
 | Aba | Conteúdo |
 |---|---|
-| 🌡️ **Painel** | Volatilidade prevista do ativo, termômetro de 0 a 100 (percentil no histórico desde 2009), parcela eleitoral, próximo marco eleitoral, previsto × realizado com as campanhas destacadas e simulação de cenários (campanha, semana após o 1º turno, entre turnos, semana após o 2º turno) |
+| 🌡️ **Painel** | Volatilidade prevista do ativo, termômetro de 0 a 100 (percentil no histórico desde 2009), parcela eleitoral, próximo evento da agenda (Copom, FOMC ou eleição), previsto × realizado com as campanhas destacadas e simulação de cenários (campanha, semana após o 1º turno, entre turnos, semana após o 2º turno) |
+| 📅 **Agenda** | Próximos eventos com data marcada e o pregão em que o mercado reage, e quanto o risco de cada ativo costuma subir no pregão de cada tipo de evento |
 | 🏆 **Ranking** | Beta eleitoral de cada ativo com intervalo de confiança, e tabela com volatilidade prevista, parcela eleitoral e acréscimo numa campanha |
 | 💼 **Carteira** | O usuário informa os pesos; o app calcula a volatilidade da carteira (com correlações dos últimos 6 meses), a parcela eleitoral, o pior cenário eleitoral e a contribuição de cada ativo para o risco |
 | 🗓️ **Linha do tempo** | Curva média ao redor dos turnos por grupo, reação por eleição, competitividade e choques de pesquisa ao longo de cada ano eleitoral |
@@ -244,11 +301,11 @@ A Suzano entra com 3 eleições (2018, 2022 e 2026), porque o papel só é negoc
 | ✅ **Desempenho** | Comparação das camadas em walk-forward, no teste inteiro e só nas janelas eleitorais |
 | 📘 **Metodologia** | Como o modelo funciona, neutralidade e limites |
 
-**Modelo de negócio sugerido.** Assinatura para assessores e gestores independentes (painel, carteira e alertas por e-mail quando o termômetro de uma carteira passa de um nível), licença de dados (API com a volatilidade prevista e o beta eleitoral por ativo) para corretoras e plataformas, e relatórios para a imprensa em anos eleitorais. Entre eleições, o mesmo motor serve para outros eventos com data marcada (Copom, divulgação de resultados).
+**Modelo de negócio sugerido.** Assinatura para assessores e gestores independentes (painel, carteira e alertas por e-mail quando o termômetro de uma carteira passa de um nível), licença de dados (API com a volatilidade prevista e o beta eleitoral por ativo) para corretoras e plataformas, e relatórios para a imprensa em anos eleitorais. Entre eleições, o mesmo motor já cobre as reuniões do Copom e do FOMC (seção F2.6) e pode receber outros eventos com data marcada, como a divulgação de resultados das empresas.
 
 > ⚠️ **Licença para uso comercial.** O FinBERT ajustado foi treinado com uma base CC BY-NC 4.0 (uso não comercial). Numa versão vendida, use o FinBERT-PT-BR original (Apache 2.0) ou ajuste o modelo com manchetes rotuladas pela própria equipe.
 
-### F2.8 Como executar
+### F2.9 Como executar
 
 ```bash
 pip install -r requirements.txt          # inclui lxml, beautifulsoup4 e html5lib para as pesquisas
@@ -273,18 +330,25 @@ python main_risco.py --camadas har preco preco_calendario preco_eleicoes --inici
 # 5. Estudo de eventos e beta eleitoral
 python estudo_eventos.py
 
-# 6. Tabelas da seção de resultados (Markdown, a partir dos CSVs)
+# 6. Agenda de eventos: efeito de Copom, FOMC e turnos, e camadas com a agenda (teste de 2013 a hoje)
+python agenda.py
+python agenda.py --conferir              # confere as datas do Copom com a API do Banco Central
+python main_risco.py --camadas har preco preco_agenda preco_calendario preco_calendario_agenda --inicio-teste 2013-01-01 --tag agenda
+
+# 7. Tabelas da seção de resultados (Markdown, a partir dos CSVs)
 python tabelas_resultados.py                     # teste 2021–2026
 python tabelas_resultados.py --tag longo         # teste 2013–2026
+python tabelas_resultados.py --tag agenda        # camadas com Copom e FOMC
 python tabelas_resultados.py --beta              # beta eleitoral
+python tabelas_resultados.py --agenda            # efeito de cada evento da agenda
 
-# 7. Aplicação
+# 8. Aplicação
 streamlit run app_risco.py
 ```
 
 | Opção do `main_risco.py` | Valores | Padrão |
 |---|---|---|
-| `--camadas` | `har`, `preco`, `noticias`, `calendario`, `eleicoes`, `preco_calendario`, `preco_eleicoes` (as variantes seletivas `sel_*` entram sozinhas quando a camada de calendário e a anterior rodam juntas) | todas |
+| `--camadas` | `har`, `preco`, `noticias`, `calendario`, `eleicoes`, `preco_calendario`, `preco_eleicoes`, `preco_agenda`, `preco_calendario_agenda` (as variantes seletivas `sel_*` entram sozinhas quando a camada de calendário e a anterior rodam juntas) | todas |
 | `--modelos` | `linear`, `gbm`, `lstm` (ou `--lstm`) | `linear gbm` |
 | `--horizonte` | pregões | 5 |
 | `--inicio-teste` | data | 2021-01-01 |
@@ -292,7 +356,7 @@ streamlit run app_risco.py
 | `--ativos` | tickers | os 13 de `config.py` |
 | `--tag` | nome do experimento | `camadas` |
 
-**Arquivos gerados em `resultados/risco/`:** `resumo_<tag>_h<h>.csv` (média entre ativos), `metricas_<tag>_h<h>.csv` (por ativo, teste inteiro e janelas eleitorais), `previsoes_<ativo>_h<h>_<tag>.csv` (previsões fora da amostra, com a versão sem eleição), `beta_eleitoral.csv`, `eventos_turnos.csv` e `curva_eventos.csv`.
+**Arquivos gerados em `resultados/risco/`:** `resumo_<tag>_h<h>.csv` (média entre ativos), `metricas_<tag>_h<h>.csv` (por ativo, teste inteiro e janelas eleitorais), `previsoes_<ativo>_h<h>_<tag>.csv` (previsões fora da amostra, com a versão sem eleição), `beta_eleitoral.csv`, `eventos_turnos.csv`, `curva_eventos.csv` e `agenda_efeitos.csv`.
 
 **Arquivos da Fase 2:**
 
@@ -301,6 +365,7 @@ streamlit run app_risco.py
 ├── servico_risco.py        # previsão atual, ranking, carteira, cenários, linha do tempo
 ├── coletar_pesquisas.py    # pesquisas eleitorais da Wikipédia
 ├── eleicoes.py             # calendário eleitoral e variáveis de pesquisa (neutras)
+├── agenda.py               # agenda Copom e FOMC, variáveis da agenda e estudo de eventos
 ├── volatilidade.py         # variância realizada (Garman-Klass), variáveis HAR e alvos
 ├── gerar_base_risco.py     # base por ativo
 ├── modelos_vol.py          # HAR, Ridge, gradient boosting e LSTM para volatilidade
@@ -310,13 +375,14 @@ streamlit run app_risco.py
 └── tabelas_resultados.py   # tabelas da seção de resultados, em Markdown
 ```
 
-### F2.9 Limitações
+### F2.10 Limitações
 
 - Poucas eleições na amostra (2010 a 2026): os intervalos de confiança do beta eleitoral são largos, e um modelo com muitas variáveis eleitorais tende a se ajustar ao ruído.
 - As notícias de mercado só existem desde 2018, então as camadas com notícias têm só as eleições de 2018 e 2022 no treino.
 - Cada eleição tem um contexto próprio (pandemia, crise fiscal, privatizações); o modelo mede um efeito médio.
 - As pesquisas vêm da Wikipédia, mantida por voluntários; vale conferir os dados com os institutos.
 - Os preços vêm do Yahoo Finance, que repete o último preço em dias sem negócio; esses dias são removidos em `pregoes.py`, mas outras falhas da fonte podem passar.
+- A agenda só tem reuniões ordinárias do Copom e do FOMC; reuniões extraordinárias, divulgação de resultados das empresas e dados de inflação ainda não entram. Para datas futuras, os pregões são aproximados por dias úteis, sem os feriados da B3.
 - O Sismo estima risco, não direção, e não é recomendação de investimento.
 
 **Referências da Fase 2**

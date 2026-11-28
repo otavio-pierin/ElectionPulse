@@ -1,10 +1,11 @@
 """
 Sismo - aplicação web (PoC)
 
-Mostra quanto do risco previsto para cada ativo vem do período eleitoral, com um modelo
-de volatilidade validado em walk-forward contra o HAR (referência da literatura).
+Mostra a volatilidade prevista para cada ativo, quanto dela vem do período eleitoral e os
+próximos eventos com data marcada (Copom, FOMC, eleições), com um modelo validado em
+walk-forward contra o HAR (referência da literatura).
 
-Abas: Painel · Ranking · Carteira · Linha do tempo · Notícias políticas · Desempenho · Metodologia
+Abas: Painel · Agenda · Ranking · Carteira · Linha do tempo · Notícias políticas · Desempenho · Metodologia
 
 Executar na pasta do projeto (depois de gerar_base_risco.py, main_risco.py e estudo_eventos.py):
     streamlit run app_risco.py
@@ -23,6 +24,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+import agenda as A
 import eleicoes as E
 import servico_risco as S
 import volatilidade as V
@@ -43,6 +45,8 @@ st.markdown(f"""
 
 CAMADAS_APP = {
     "preco_calendario": "Preço + calendário eleitoral (desde 2009)",
+    "preco_calendario_agenda": "Preço + calendário eleitoral + Copom e FOMC (desde 2009)",
+    "preco_agenda": "Preço + Copom e FOMC, sem eleições (desde 2009)",
     "sel_preco_calendario": "Automático: calendário só nos ativos sensíveis (desde 2009)",
     "sel_calendario": "Automático, com notícias de mercado (desde 2018)",
     "preco_eleicoes": "Preço + calendário + pesquisas (desde 2009)",
@@ -155,7 +159,7 @@ if not disponiveis:
     st.stop()
 
 v = st.session_state.versao
-abas = st.tabs(["🌡️ Painel", "🏆 Ranking", "💼 Carteira", "🗓️ Linha do tempo",
+abas = st.tabs(["🌡️ Painel", "📅 Agenda", "🏆 Ranking", "💼 Carteira", "🗓️ Linha do tempo",
                 "🗞️ Notícias políticas", "✅ Desempenho", "📘 Metodologia"])
 
 # -----------------------------------------------------------------------------------
@@ -168,7 +172,7 @@ def painel():
         st.error(f"Não foi possível prever {t}: {(p or {}).get('erro', 'dados insuficientes')}")
         return
     nv, cor = S.nivel(p["termometro"])
-    prox = S.proximo_evento()
+    prox = A.proximo()
     if camada in S.SELETIVAS:
         if p["sensivel"]:
             st.success("Este ativo mostrou sensibilidade eleitoral significativa no histórico: "
@@ -191,8 +195,9 @@ def painel():
                LARANJA if pe > 0.5 else CINZA)
     with c3:
         if prox:
-            cartao("Próximo marco eleitoral", f"{prox['dias']} dias",
-                   f"{prox['evento']} de {prox['ano']} · {prox['data']:%d/%m/%Y}", AZUL)
+            cartao("Próximo evento da agenda", f"{prox['dias']} dias",
+                   f"{prox['evento']} · {prox['data']:%d/%m/%Y} · o mercado reage a partir do pregão de "
+                   f"{prox['pregao_impacto']:%d/%m}", AZUL)
     st.caption(f"Dados até {p['data']:%d/%m/%Y}. Volatilidade anualizada (desvio-padrão dos retornos × √252). "
                "A parcela eleitoral compara a previsão com uma cópia em que as variáveis eleitorais valem zero.")
 
@@ -237,10 +242,71 @@ def painel():
 with abas[0]:
     painel()
 
+
 # -----------------------------------------------------------------------------------
-# 2. Ranking
+# 2. Agenda de eventos
 # -----------------------------------------------------------------------------------
+NOMES_TIPO = {"copom": "Copom (Selic)", "fomc": "FOMC (juros nos EUA)",
+              "turno1": "1º turno das eleições", "turno2": "2º turno das eleições"}
+
 with abas[1]:
+    st.subheader("Próximos eventos que costumam mexer com o mercado")
+    janela = st.slider("Mostrar os próximos (dias)", 30, 365, 120, step=15)
+    proximos = A.proximos(dias=janela)
+    if proximos.empty:
+        st.info("Nenhum evento da agenda nesse período.")
+    else:
+        tab = proximos.rename(columns={"data": "Data", "evento": "Evento", "dias": "Faltam (dias)",
+                                       "pregao_impacto": "Pregão em que o mercado reage"})
+        st.dataframe(tab[["Data", "Evento", "Faltam (dias)", "Pregão em que o mercado reage"]],
+                     hide_index=True, width="stretch",
+                     column_config={"Data": st.column_config.DateColumn(format="DD/MM/YYYY"),
+                                    "Pregão em que o mercado reage": st.column_config.DateColumn(format="DD/MM/YYYY")})
+        st.caption("O Copom anuncia a Selic depois do fechamento da B3, então o mercado reage no pregão seguinte. "
+                   "O FOMC anuncia às 14h de Washington, com a B3 aberta. Datas oficiais do Banco Central e do Fed; "
+                   "reuniões extraordinárias não entram porque não são conhecidas de antemão.")
+
+    st.subheader("Quanto o risco costuma subir no pregão do evento")
+    ef = S.ler_resultado("agenda_efeitos.csv")
+    if ef is None:
+        st.info("Rode `python agenda.py` para medir o efeito de cada evento no histórico.")
+    else:
+        tipos = [t for t in NOMES_TIPO if t in set(ef["tipo"])]
+        tipo = st.radio("Evento", tipos, horizontal=True, format_func=NOMES_TIPO.get)
+        d = ef[ef["tipo"] == tipo].sort_values("efeito_pct", ascending=False)
+        fig, ax = figura(10, 0.35 * len(d) + 0.8)
+        y = np.arange(len(d))[::-1]
+        sig = (d["p_valor"] < 0.05).to_numpy()
+        ax.barh(y, d["efeito_pct"], color=np.where(sig, LARANJA, CINZA), alpha=0.85)
+        for yi, x in zip(y, d["efeito_pct"]):
+            ax.text(x, yi, f" {sinal(x)}% ", va="center", ha="left" if x >= 0 else "right",
+                    fontsize=6.5, color=CINZA)
+        ax.set_yticks(y, [f"{n} · {g}" for n, g in zip(d["nome"], d["grupo"])], fontsize=7)
+        ax.axvline(0, color=CINZA, lw=0.8)
+        ax.set_xlabel("volatilidade a mais no pregão do evento, em relação a um dia comum (%)",
+                      color=CINZA, fontsize=8)
+        ax.grid(axis="x", color=CINZA, alpha=0.2)
+        ax.grid(axis="y", visible=False)
+        mostrar(fig)
+        st.caption(f"{NOMES_TIPO[tipo]}: de {int(d['eventos'].min())} a {int(d['eventos'].max())} eventos por ativo "
+                   "desde 2010. Para cada pregão, o esperado vem de um HAR estimado só com os 250 pregões anteriores; "
+                   "o evento é comparado com os dias comuns do mesmo dia da semana, para não confundir o efeito do "
+                   "evento com o do dia (o Copom quase sempre cai numa quinta). Laranja = significativo a 5% (teste de Welch).")
+        with st.expander("Tabela"):
+            st.dataframe(d[["nome", "grupo", "eventos", "efeito_pct", "vol_anormal_pct", "placebo_pct",
+                            "frac_acima", "p_valor"]]
+                         .rename(columns={"nome": "Ativo", "grupo": "Grupo", "eventos": "Eventos",
+                                          "efeito_pct": "Efeito do evento (%)",
+                                          "vol_anormal_pct": "Vol. acima do HAR no evento (%)",
+                                          "placebo_pct": "Vol. acima do HAR num dia comum (%)",
+                                          "frac_acima": "Eventos acima do HAR",
+                                          "p_valor": "p-valor"}).round(3),
+                         hide_index=True, width="stretch")
+
+# -----------------------------------------------------------------------------------
+# 3. Ranking
+# -----------------------------------------------------------------------------------
+with abas[2]:
     st.subheader("Quais ativos ficam mais arriscados em eleições")
     r = ranking(camada, modelo, h, v)
     if r.empty:
@@ -275,9 +341,9 @@ with abas[1]:
         st.dataframe(tab[cols].round(1), hide_index=True, width="stretch")
 
 # -----------------------------------------------------------------------------------
-# 3. Carteira
+# 4. Carteira
 # -----------------------------------------------------------------------------------
-with abas[2]:
+with abas[3]:
     st.subheader("Risco eleitoral da sua carteira")
     padrao = pd.DataFrame({"Ativo": disponiveis, "Peso (%)": [0.0] * len(disponiveis)})
     for tk, w in (("PETR4.SA", 25), ("ITUB4.SA", 25), ("VALE3.SA", 25), ("WEGE3.SA", 25)):
@@ -320,9 +386,9 @@ with abas[2]:
                    "É onde rebalancear reduz mais o risco antes de uma eleição.")
 
 # -----------------------------------------------------------------------------------
-# 4. Linha do tempo
+# 5. Linha do tempo
 # -----------------------------------------------------------------------------------
-with abas[3]:
+with abas[4]:
     st.subheader("O que costuma acontecer perto do voto")
     curva = S.ler_resultado("curva_eventos.csv")
     if curva is None:
@@ -377,9 +443,9 @@ with abas[3]:
     st.caption("Competitividade = exp(−diferença entre os dois primeiros / 5 p.p.). Só a distância conta, não quem lidera.")
 
 # -----------------------------------------------------------------------------------
-# 5. Notícias políticas
+# 6. Notícias políticas
 # -----------------------------------------------------------------------------------
-with abas[4]:
+with abas[5]:
     st.subheader("Manchetes sobre a eleição presidencial")
     n = S.noticias_politicas(limite=300)
     if n.empty:
@@ -404,9 +470,9 @@ with abas[4]:
                                     "Tom": st.column_config.NumberColumn(format="%.2f")})
 
 # -----------------------------------------------------------------------------------
-# 6. Desempenho
+# 7. Desempenho
 # -----------------------------------------------------------------------------------
-with abas[5]:
+with abas[6]:
     st.subheader("Cada camada melhora o modelo anterior?")
     arquivos = sorted(f for f in os.listdir(S.RC["resultados"]) if f.startswith("resumo_")) \
         if os.path.isdir(S.RC["resultados"]) else []
@@ -415,6 +481,7 @@ with abas[5]:
     else:
         rotulos = {"resumo_longo_h5.csv": "Teste 2013–2026, sem notícias (h = 5)",
                    "resumo_camadas_h5.csv": "Teste 2021–2026, todas as camadas (h = 5)",
+                   "resumo_agenda_h5.csv": "Teste 2013–2026, agenda Copom e FOMC (h = 5)",
                    "resumo_longo_h20.csv": "Teste 2013–2026, sem notícias (h = 20)",
                    "resumo_camadas_h20.csv": "Teste 2021–2026, todas as camadas (h = 20)"}
         arq = st.selectbox("Experimento", arquivos, format_func=lambda f: rotulos.get(f, f))
@@ -450,9 +517,9 @@ with abas[5]:
                    "'volatilidade acima ou abaixo da mediana do último ano'.")
 
 # -----------------------------------------------------------------------------------
-# 7. Metodologia
+# 8. Metodologia
 # -----------------------------------------------------------------------------------
-with abas[6]:
+with abas[7]:
     st.markdown("""
 **O que o termômetro mede.** A volatilidade (risco) prevista de cada ativo nos próximos pregões e
 quanto dela se deve ao período eleitoral. Não prevê a direção do preço nem o resultado da eleição.
@@ -467,6 +534,8 @@ quanto dela se deve ao período eleitoral. Não prevê a direção do preço nem
 5. **Modo automático**: o calendário eleitoral só é usado nos ativos em que o beta eleitoral, estimado
    apenas com o passado, é positivo e significativo. Nos demais, poucas eleições fariam o modelo
    aprender ruído.
+6. **+ agenda**: reuniões do Copom e do FOMC nos próximos pregões. As datas são oficiais e conhecidas
+   com meses de antecedência, como o calendário eleitoral, e valem também fora dos anos de eleição.
 
 Cada camada só é mantida se melhorar a anterior fora da amostra (aba **Desempenho**).
 
