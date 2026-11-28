@@ -117,21 +117,114 @@ Como as notícias só existem desde 2018, cada camada eleitoral tem também uma 
 
 ### F2.6 Resultados
 
-> Preencha com as tabelas de `resultados/risco/resumo_camadas_h5.csv`, `resumo_longo_h5.csv` e `beta_eleitoral.csv` depois de rodar com os dados reais. Os números abaixo são apenas o formato.
+Rodada com dados reais em 28/11/2026 (preços até 27/11/2026), 13 ativos, horizonte de 5 pregões. Todas as tabelas abaixo saem de `python tabelas_resultados.py` (veja [como executar](#f28-como-executar)).
 
-| Modelo (média entre 13 ativos, h = 5) | QLIKE | RMSE (p.p.) | Acurácia de regime | Ativos com melhora significativa sobre a camada anterior |
-|---|---|---|---|---|
-| Persistência (sem IA) | _[ ]_ | _[ ]_ | _[ ]_ | – |
-| HAR | _[ ]_ | _[ ]_ | _[ ]_ | – |
-| + preço | _[ ]_ | _[ ]_ | _[ ]_ | _[ ]_ |
-| + notícias | _[ ]_ | _[ ]_ | _[ ]_ | _[ ]_ |
-| + calendário eleitoral | _[ ]_ | _[ ]_ | _[ ]_ | _[ ]_ |
-| + pesquisas e notícias políticas | _[ ]_ | _[ ]_ | _[ ]_ | _[ ]_ |
-| + calendário só nos ativos sensíveis (pré-teste) | _[ ]_ | _[ ]_ | _[ ]_ | _[ ]_ |
+**Como ler.** QLIKE é a perda principal (Patton, 2011): quanto menor, melhor. "Ganho sobre o HAR" compara o QLIKE médio com o do HAR. Acurácia de regime é o acerto em "a volatilidade dos próximos 5 pregões fica acima ou abaixo da mediana do último ano"; a base é chutar sempre a classe mais comum. As três últimas colunas contam em quantos ativos o resultado foi significativo a 5%: acurácia acima da base (teste binomial em dias não sobrepostos) e QLIKE menor que o do HAR ou da camada anterior (Diebold-Mariano com Newey-West). Entre parênteses, o ganho médio de QLIKE sobre a camada anterior. Em negrito, o menor QLIKE.
 
-| Ativo | Grupo | Volatilidade a mais na campanha | IC 95% |
+| Pergunta | Resultado | Referência | Conclusão |
 |---|---|---|---|
-| _[ ]_ | _[ ]_ | _[ ]_ | _[ ]_ |
+| **A volatilidade é previsível?** (HAR, teste 2021–2026) | Acurácia de regime de 61,7%, significativa em 9 de 13 ativos | 53,9% chutando a classe mais comum | ✅ Sim |
+| **O calendário eleitoral melhora a previsão?** (Linear, teste 2021–2026) | QLIKE 0,207, 8,1% menor; melhor que o HAR com significância em 8 de 13 ativos | HAR: 0,225 | ✅ Sim |
+| **E só nas campanhas?** (2022 e 2026) | QLIKE 0,620, 21,6% menor | HAR: 0,791 | ⚠️ Ganho grande, mas significativo em só 1 de 13 ativos: há apenas duas campanhas no teste |
+| **Pesquisas e notícias políticas acrescentam algo ao calendário?** | QLIKE 0,206 (+0,1%); nenhum ativo com melhora significativa | Calendário: 0,207 | ❌ Ainda não |
+| **Que ativos ficam mais arriscados na campanha?** (beta eleitoral, 2010–2026) | Banco do Brasil +21,2% (p = 0,020); Petrobras +17,3% (p = 0,064) | 13 ativos, até 5 eleições | ⚠️ Só o Banco do Brasil é significativo a 5% |
+
+#### Teste 2021–2026, todas as camadas sem notícias de mercado (eleições de 2022 e 2026 no teste)
+
+Teste completo (cerca de 1.470 pregões por ativo):
+
+| Modelo | QLIKE | Ganho sobre o HAR | RMSE (p.p.) | R² (log) | Acurácia de regime | Ganho sobre a base (p.p.) | Ativos com acurácia significativa | Melhor que o HAR (DM) | Melhor que a camada anterior (DM) |
+|---|---|---|---|---|---|---|---|---|---|
+| Persistência (sem IA) | 0,343 | −52,4% | 13,8 | −0,09 | 65,8% | +11,9 | 13/13 | 0/13 | – |
+| HAR | 0,225 | – | 11,2 | 0,13 | 61,7% | +7,8 | 9/13 | – | – |
+| + preço · Linear | 0,224 | +0,6% | 10,9 | 0,18 | 61,8% | +7,8 | 9/13 | 5/13 | 5/13 (+1,0%) |
+| + preço · GBM | 0,235 | −4,3% | 11,2 | 0,10 | 59,8% | +5,8 | 8/13 | 0/13 | 0/13 (−3,6%) |
+| + calendário eleitoral · Linear | 0,207 | +8,1% | 10,8 | 0,20 | 62,1% | +8,2 | 9/13 | 8/13 | 1/13 (+6,8%) |
+| + calendário eleitoral · GBM | 0,221 | +1,9% | 11,1 | 0,11 | 60,3% | +6,3 | 8/13 | 1/13 | 2/13 (+5,3%) |
+| **+ calendário, pesquisas e notícias políticas · Linear** | **0,206** | +8,2% | 10,8 | 0,19 | 62,1% | +8,1 | 9/13 | 5/13 | 0/13 (+0,1%) |
+| + calendário, pesquisas e notícias políticas · GBM | 0,231 | −2,5% | 11,6 | −0,01 | 58,8% | +4,8 | 8/13 | 0/13 | 0/13 (−5,3%) |
+| + calendário só se o ativo for sensível (pré-teste) · Linear | 0,218 | +3,2% | 10,9 | 0,19 | 61,8% | +7,9 | 9/13 | 5/13 | 0/13 (+1,9%) |
+| + calendário só se o ativo for sensível (pré-teste) · GBM | 0,231 | −2,5% | 11,2 | 0,10 | 59,8% | +5,8 | 8/13 | 0/13 | 0/13 (+1,2%) |
+
+Só nas janelas eleitorais (16/ago até uma semana após o 2º turno):
+
+| Modelo | QLIKE | Ganho sobre o HAR | RMSE (p.p.) | R² (log) | Acurácia de regime | Ganho sobre a base (p.p.) | Ativos com acurácia significativa | Melhor que o HAR (DM) | Melhor que a camada anterior (DM) |
+|---|---|---|---|---|---|---|---|---|---|
+| Persistência (sem IA) | 1,280 | −61,8% | 30,6 | −0,84 | 66,6% | −3,6 | 1/13 | 0/13 | – |
+| HAR | 0,791 | – | 23,0 | −0,14 | 71,2% | +1,1 | 0/13 | – | – |
+| + preço · Linear | 0,831 | −5,1% | 22,5 | −0,07 | 71,0% | +0,9 | 0/13 | 0/13 | 0/13 (−3,6%) |
+| + preço · GBM | 0,824 | −4,2% | 22,3 | −0,07 | 70,6% | +0,5 | 1/13 | 0/13 | 0/13 (−3,9%) |
+| + calendário eleitoral · Linear | 0,620 | +21,6% | 22,1 | −0,02 | 70,9% | +0,8 | 0/13 | 1/13 | 0/13 (+22,6%) |
+| + calendário eleitoral · GBM | 0,658 | +16,8% | 21,7 | −0,02 | 71,5% | +1,3 | 0/13 | 2/13 | 0/13 (+18,6%) |
+| **+ calendário, pesquisas e notícias políticas · Linear** | **0,605** | +23,6% | 22,2 | −0,04 | 70,7% | +0,6 | 0/13 | 2/13 | 0/13 (+2,7%) |
+| + calendário, pesquisas e notícias políticas · GBM | 0,632 | +20,2% | 21,9 | −0,07 | 70,5% | +0,3 | 1/13 | 1/13 | 0/13 (+1,6%) |
+| + calendário só se o ativo for sensível (pré-teste) · Linear | 0,756 | +4,4% | 22,4 | −0,05 | 70,9% | +0,8 | 0/13 | 0/13 | 0/13 (+7,0%) |
+| + calendário só se o ativo for sensível (pré-teste) · GBM | 0,771 | +2,6% | 22,1 | −0,05 | 70,5% | +0,4 | 1/13 | 0/13 | 0/13 (+5,4%) |
+
+#### Teste longo 2013–2026 (eleições de 2014, 2018, 2022 e 2026 no teste)
+
+Teste completo (cerca de 3.440 pregões por ativo; a Suzano só tem dados desde nov/2017, então o teste dela começa em 2020):
+
+| Modelo | QLIKE | Ganho sobre o HAR | RMSE (p.p.) | R² (log) | Acurácia de regime | Ganho sobre a base (p.p.) | Ativos com acurácia significativa | Melhor que o HAR (DM) | Melhor que a camada anterior (DM) |
+|---|---|---|---|---|---|---|---|---|---|
+| Persistência (sem IA) | 0,338 | −36,1% | 16,1 | 0,19 | 67,6% | +15,8 | 13/13 | 0/13 | – |
+| HAR | 0,248 | – | 13,9 | 0,33 | 63,9% | +12,2 | 12/13 | – | – |
+| + preço · Linear | 0,243 | +2,1% | 13,6 | 0,35 | 63,8% | +12,1 | 12/13 | 5/13 | 5/13 (+2,1%) |
+| + preço · GBM | 0,274 | −10,6% | 14,8 | 0,25 | 61,7% | +10,0 | 12/13 | 0/13 | 0/13 (−12,9%) |
+| **+ calendário eleitoral · Linear** | **0,238** | +4,2% | 13,6 | 0,36 | 64,0% | +12,2 | 12/13 | 8/13 | 1/13 (+2,0%) |
+| + calendário eleitoral · GBM | 0,269 | −8,4% | 14,8 | 0,26 | 62,0% | +10,2 | 12/13 | 0/13 | 1/13 (+1,9%) |
+| + calendário, pesquisas e notícias políticas · Linear | 0,240 | +3,4% | 13,7 | 0,34 | 63,5% | +11,8 | 12/13 | 4/13 | 0/13 (−0,8%) |
+| + calendário, pesquisas e notícias políticas · GBM | 0,289 | −16,6% | 15,5 | 0,11 | 59,5% | +7,8 | 12/13 | 0/13 | 0/13 (−8,8%) |
+| + calendário só se o ativo for sensível (pré-teste) · Linear | 0,240 | +3,0% | 13,6 | 0,36 | 63,9% | +12,1 | 12/13 | 6/13 | 0/13 (+0,7%) |
+| + calendário só se o ativo for sensível (pré-teste) · GBM | 0,272 | −9,7% | 14,8 | 0,25 | 61,8% | +10,0 | 12/13 | 0/13 | 1/13 (+0,6%) |
+
+Só nas janelas eleitorais:
+
+| Modelo | QLIKE | Ganho sobre o HAR | RMSE (p.p.) | R² (log) | Acurácia de regime | Ganho sobre a base (p.p.) | Ativos com acurácia significativa | Melhor que o HAR (DM) | Melhor que a camada anterior (DM) |
+|---|---|---|---|---|---|---|---|---|---|
+| Persistência (sem IA) | 0,828 | −41,6% | 26,5 | −0,43 | 71,6% | −2,1 | 2/13 | 0/13 | – |
+| HAR | 0,584 | – | 21,0 | 0,03 | 76,1% | +2,5 | 0/13 | – | – |
+| + preço · Linear | 0,615 | −5,2% | 20,7 | 0,07 | 75,2% | +1,5 | 0/13 | 1/13 | 1/13 (−3,8%) |
+| + preço · GBM | 0,658 | −12,7% | 21,1 | 0,01 | 74,3% | +0,6 | 1/13 | 0/13 | 0/13 (−12,8%) |
+| **+ calendário eleitoral · Linear** | **0,525** | +10,2% | 20,7 | 0,05 | 75,4% | +1,7 | 0/13 | 3/13 | 2/13 (+13,0%) |
+| + calendário eleitoral · GBM | 0,555 | +4,9% | 20,7 | 0,05 | 75,6% | +1,9 | 0/13 | 3/13 | 4/13 (+13,9%) |
+| + calendário, pesquisas e notícias políticas · Linear | 0,534 | +8,6% | 20,9 | 0,03 | 74,9% | +1,2 | 0/13 | 1/13 | 0/13 (−1,4%) |
+| + calendário, pesquisas e notícias políticas · GBM | 0,598 | −2,3% | 21,5 | −0,11 | 74,4% | +0,7 | 0/13 | 1/13 | 0/13 (−9,1%) |
+| + calendário só se o ativo for sensível (pré-teste) · Linear | 0,576 | +1,4% | 20,7 | 0,08 | 75,1% | +1,5 | 0/13 | 2/13 | 0/13 (+4,3%) |
+| + calendário só se o ativo for sensível (pré-teste) · GBM | 0,627 | −7,3% | 21,0 | 0,02 | 74,4% | +0,8 | 1/13 | 2/13 | 1/13 (+3,4%) |
+
+#### Beta eleitoral (`estudo_eventos.py`, eleições de 2010 a 2026)
+
+Quanto a volatilidade sobe, em média, durante o período eleitoral (16/ago até 5 pregões após o 2º turno), já descontado o que o HAR esperaria. Em negrito, os efeitos significativos a 5%. A última coluna é o coeficiente do choque de pesquisas (mudança na diferença entre os dois primeiros colocados), com o p-valor entre parênteses.
+
+| # | Ativo | Grupo | Volatilidade a mais na campanha | IC 95% | p-valor | Choque de pesquisa (p-valor) |
+|---|---|---|---|---|---|---|
+| 1 | Banco do Brasil ON | Estatal federal | **+21,2%** | +3,6% a +41,7% | **0,020** | +0,009 (0,309) |
+| 2 | Petrobras PN | Estatal federal | +17,3% | −0,5% a +38,4% | 0,064 | +0,008 (0,361) |
+| 3 | Vale ON | Exportadora | +12,7% | −4,9% a +33,5% | 0,169 | +0,005 (0,483) |
+| 4 | Ambev ON | Consumo | +10,7% | −1,1% a +23,8% | 0,080 | +0,007 (0,416) |
+| 5 | Cemig PN | Estatal estadual | +9,0% | −5,4% a +25,5% | 0,238 | +0,009 (0,270) |
+| 6 | Ibovespa | Índice | +8,8% | −7,6% a +28,0% | 0,314 | +0,002 (0,769) |
+| 7 | Suzano ON | Exportadora | +8,6% | −8,0% a +28,2% | 0,343 | +0,012 (0,250) |
+| 8 | Bradesco PN | Banco privado | +7,5% | −7,8% a +25,3% | 0,359 | −0,008 (0,301) |
+| 9 | Axia (ex-Eletrobras) ON | Regulado (privatizada em 2022) | +6,6% | −11,8% a +28,8% | 0,512 | +0,012 (0,253) |
+| 10 | WEG ON | Industrial privada | +4,3% | −8,7% a +19,1% | 0,535 | +0,008 (0,337) |
+| 11 | Itaú Unibanco PN | Banco privado | −0,2% | −13,2% a +14,7% | 0,975 | +0,009 (0,281) |
+| 12 | Dólar (USD/BRL) | Câmbio | −1,0% | −21,7% a +25,1% | 0,933 | +0,018 (0,097) |
+| 13 | Sabesp ON | Regulado (privatizada em 2024) | −3,1% | −16,4% a +12,4% | 0,679 | +0,019 (0,019) |
+
+A Suzano entra com 3 eleições (2018, 2022 e 2026), porque o papel só é negociado desde o fim de 2017. Nos 5 pregões após cada turno, a volatilidade ficou em média 19,9% (1º turno) e 21,7% (2º turno) acima do esperado, e ficou acima do esperado em 71% dos 122 eventos de turno; as estatais federais tiveram a maior reação ao 1º turno (+34,2%). Os detalhes por eleição estão em `resultados/risco/eventos_turnos.csv`.
+
+#### O que os números mostram
+
+- **O calendário eleitoral é a camada que mais ajuda.** Nos dois testes, a regressão linear com o calendário tem o menor QLIKE e vence o HAR com significância em 8 de 13 ativos. O ganho se concentra nas campanhas, onde o erro cai de 10% a 22%.
+- **Mais variáveis eleitorais não ajudam ainda.** Pesquisas e notícias políticas empatam com o calendário no teste curto e pioram no longo. Com cinco eleições, o modelo não tem exemplos suficientes para aprender o efeito de cada pesquisa.
+- **O gradient boosting fica atrás da regressão linear** em quase todas as camadas, como é comum em volatilidade (o HAR é difícil de vencer com poucos dados).
+- **O modo seletivo (pré-teste) não compensou** com os dados reais: ficou entre o HAR e o calendário aplicado a todos os ativos. Por isso o padrão do app continua sendo o calendário para todos.
+- **Acurácia de regime:** a regra de persistência (sem IA) acerta mais o regime (65,8% contra 62,1%), mas erra muito mais o tamanho do risco (QLIKE 0,343 contra 0,207). Como o limiar é a mediana da própria volatilidade passada, repetir o último valor favorece essa métrica; a métrica principal é o QLIKE. É o mesmo padrão da Fase 1 (seção 7.3).
+- **Camadas com notícias de mercado** (+ notícias, + calendário com notícias) não entraram nesta rodada: elas dependem da base da Fase 1 (`gerar_base.py`), que não foi regerada.
+
+> **Correção dos dados (28/11/2026).** Os resultados anteriores desta seção usavam preços com dias sem negociação. O Yahoo repete o último preço em feriados da B3 (como 25/01 e 09/07) e em períodos sem negócio (a Suzano aparece congelada de 2009 a 2017, e o Bradesco tem preços sem volume em 2009 e congelados de março a julho de 2010). Esses dias viravam variância quase zero, ou seja, outliers enormes no log da variância. Agora `pregoes.py` os remove. A limpeza mudou principalmente o beta eleitoral: na Petrobras, por exemplo, o mesmo cálculo dá +29,6% sem o filtro e +17,3% com ele, e o R² da regressão sobe de 0,29 para 0,43. As pesquisas e as notícias políticas também foram recoletadas nesta rodada.
 
 **Teste com dados sintéticos.** Antes dos dados reais, o pipeline foi testado com séries simuladas de 13 ativos em que plantamos um efeito eleitoral conhecido, maior nas estatais e quase nulo nas exportadoras, industrial e consumo. O estudo de eventos recuperou a ordem dos grupos (estatais federais, câmbio e índice com o maior efeito, significativo; exportadoras, industrial e consumo perto de zero). Na previsão (teste de 2013 a 2026, só nas janelas eleitorais), o QLIKE médio foi 0,360 no HAR, 0,356 com preço, 0,329 com o calendário eleitoral e **0,324 no modo seletivo**, que também teve o menor RMSE entre as versões eleitorais. A camada de calendário sozinha melhorou muito os ativos com efeito forte (Petrobras: 0,38 contra 0,70) e piorou os ativos sem efeito; o pré-teste resolveu isso. As variáveis de pesquisa, com poucas eleições para aprender, pioraram o resultado. É o comportamento esperado com dados reais, e mostra por que cada camada precisa ser medida.
 
@@ -180,7 +273,12 @@ python main_risco.py --camadas har preco preco_calendario preco_eleicoes --inici
 # 5. Estudo de eventos e beta eleitoral
 python estudo_eventos.py
 
-# 6. Aplicação
+# 6. Tabelas da seção de resultados (Markdown, a partir dos CSVs)
+python tabelas_resultados.py                     # teste 2021–2026
+python tabelas_resultados.py --tag longo         # teste 2013–2026
+python tabelas_resultados.py --beta              # beta eleitoral
+
+# 7. Aplicação
 streamlit run app_risco.py
 ```
 
@@ -208,7 +306,8 @@ streamlit run app_risco.py
 ├── modelos_vol.py          # HAR, Ridge, gradient boosting e LSTM para volatilidade
 ├── avaliacao_vol.py        # QLIKE, RMSE, acurácia de regime, Diebold-Mariano
 ├── main_risco.py           # walk-forward em camadas
-└── estudo_eventos.py       # beta eleitoral, eventos de turno e curva média
+├── estudo_eventos.py       # beta eleitoral, eventos de turno e curva média
+└── tabelas_resultados.py   # tabelas da seção de resultados, em Markdown
 ```
 
 ### F2.9 Limitações
@@ -217,6 +316,7 @@ streamlit run app_risco.py
 - As notícias de mercado só existem desde 2018, então as camadas com notícias têm só as eleições de 2018 e 2022 no treino.
 - Cada eleição tem um contexto próprio (pandemia, crise fiscal, privatizações); o modelo mede um efeito médio.
 - As pesquisas vêm da Wikipédia, mantida por voluntários; vale conferir os dados com os institutos.
+- Os preços vêm do Yahoo Finance, que repete o último preço em dias sem negócio; esses dias são removidos em `pregoes.py`, mas outras falhas da fonte podem passar.
 - O Sismo estima risco, não direção, e não é recomendação de investimento.
 
 **Referências da Fase 2**
