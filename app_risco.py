@@ -1,5 +1,5 @@
 """
-Termômetro de Risco Eleitoral - aplicação web (PoC)
+Sismo - aplicação web (PoC)
 
 Mostra quanto do risco previsto para cada ativo vem do período eleitoral, com um modelo
 de volatilidade validado em walk-forward contra o HAR (referência da literatura).
@@ -27,7 +27,7 @@ import eleicoes as E
 import servico_risco as S
 import volatilidade as V
 
-st.set_page_config(page_title="Termômetro de Risco Eleitoral", page_icon="🌡️", layout="wide")
+st.set_page_config(page_title="Sismo · risco por ativo", page_icon="📈", layout="wide")
 
 VERDE, VERMELHO, CINZA, AZUL, LARANJA = "#1B7F5B", "#B3392F", "#8A94A0", "#2E6DA4", "#D9822B"
 st.markdown(f"""
@@ -132,8 +132,8 @@ disponiveis = S.bases_disponiveis()
 ativos = S.ativos()
 
 with st.sidebar:
-    st.title("🌡️ Termômetro de Risco Eleitoral")
-    st.caption("Quanto do risco de cada ativo vem do período eleitoral.")
+    st.title("📈 Sismo")
+    st.caption("Quanto cada ativo deve oscilar e quanto disso vem de eventos com data marcada, como as eleições.")
     camada = st.selectbox("Modelo de previsão", list(CAMADAS_APP), format_func=CAMADAS_APP.get)
     modelo = st.selectbox("Algoritmo", list(MODELOS_APP), format_func=MODELOS_APP.get) if camada != "har" else "har"
     h = st.radio("Horizonte", [5, 20], format_func=lambda x: f"{x} pregões", horizontal=True)

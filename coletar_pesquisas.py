@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-CABECALHOS = {"User-Agent": "AlphaPulse/1.0 (projeto academico UFV; pesquisa de mercado)"}
+CABECALHOS = {"User-Agent": "Sismo/1.0 (projeto academico UFV; pesquisa de mercado)"}
 API = "https://{lang}.wikipedia.org/w/api.php"
 # Páginas tentadas em ordem. Em alguns anos (ex.: 2014) não há página só de pesquisas e
 # as tabelas ficam no artigo da eleição.

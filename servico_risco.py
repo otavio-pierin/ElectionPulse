@@ -1,5 +1,5 @@
 """
-Camada de serviço do Termômetro de Risco Eleitoral (usada por app_risco.py).
+Camada de serviço do Sismo (usada por app_risco.py).
 
 Lê as bases de dados/risco/ e os resultados de resultados/risco/, ajusta o modelo escolhido
 com todo o histórico disponível e calcula, para o último pregão:

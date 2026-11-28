@@ -1,7 +1,11 @@
-# AlphaPulse
+# Sismo
 
-**Fase 2 (atual): Termômetro de Risco Eleitoral, que prevê a volatilidade de cada ativo e mede quanto dela vem das eleições.**
-**Fase 1: monitor de sentimento de notícias financeiras do Ibovespa com IA, com avaliação rigorosa da capacidade de prever o mercado.**
+**Sismo prevê a volatilidade de cada ativo da bolsa, avisa quando vêm grandes oscilações e mede quanto desse risco vem de eventos com data marcada, a começar pelas eleições.**
+
+Como um sismógrafo, o Sismo não diz para que lado o preço vai, e sim quanto ele deve tremer. O ponto de partida foram as eleições, mas o mesmo motor vale fora delas.
+
+- **Fase 2 (atual): Sismo**, previsão de volatilidade por ativo e por carteira, com a parcela eleitoral destacada.
+- **Fase 1: AlphaPulse**, monitor de sentimento de notícias financeiras do Ibovespa com IA, com avaliação rigorosa da capacidade de prever o mercado.
 
 Projeto prático da disciplina **SIN 323 · Inteligência Artificial** (UFV, 2026/2), orientado pela Profa. Dra. Larissa Ferreira Rodrigues Moreira.
 
@@ -11,7 +15,7 @@ Projeto prático da disciplina **SIN 323 · Inteligência Artificial** (UFV, 202
 
 ## Sumário
 
-**Fase 2 · Termômetro de Risco Eleitoral:** [ideia](#f21-ideia) · [dados](#f22-dados) · [camadas](#f23-variáveis-e-camadas) · [avaliação](#f24-avaliação) · [eventos](#f25-estudo-de-eventos-e-beta-eleitoral-estudo_eventospy) · [resultados](#f26-resultados) · [aplicação](#f27-aplicação-app_riscopy) · [como executar](#f28-como-executar) · [limitações](#f29-limitações)
+**Fase 2 · Sismo:** [ideia](#f21-ideia) · [dados](#f22-dados) · [camadas](#f23-variáveis-e-camadas) · [avaliação](#f24-avaliação) · [eventos](#f25-estudo-de-eventos-e-beta-eleitoral-estudo_eventospy) · [resultados](#f26-resultados) · [aplicação](#f27-aplicação-app_riscopy) · [como executar](#f28-como-executar) · [limitações](#f29-limitações)
 
 **Fase 1 · AlphaPulse:**
 
@@ -33,24 +37,24 @@ Projeto prático da disciplina **SIN 323 · Inteligência Artificial** (UFV, 202
 
 ---
 
-## Fase 2 · Termômetro de Risco Eleitoral
+## Fase 2 · Sismo
 
 > A Fase 1 (seções 1 a 15, mais abaixo) mostrou que o sentimento das notícias não prevê a direção do preço de amanhã. Seguindo a orientação da professora, a Fase 2 (1) parte de um modelo sem notícias que já funciona bem, (2) acrescenta as notícias e outras técnicas em camadas, medindo o ganho de cada uma, e (3) mede a influência das eleições nos ativos da bolsa, num produto que possa ser vendido.
 
 ### F2.1 Ideia
 
-O **Termômetro de Risco Eleitoral** prevê a **volatilidade** (o risco) de cada ativo nos próximos 5 ou 20 pregões e separa quanto dela vem do período eleitoral. A pergunta deixa de ser "a ação sobe ou cai?", que a Fase 1 mostrou ser imprevisível, e passa a ser "quanto risco a eleição acrescenta a esta ação ou carteira?".
+O **Sismo** prevê a **volatilidade** (o risco) de cada ativo nos próximos 5 ou 20 pregões e separa quanto dela vem do período eleitoral. O nível de risco aparece numa escala de 0 a 100, o termômetro, que é o percentil da previsão no histórico do ativo desde 2009. A pergunta deixa de ser "a ação sobe ou cai?", que a Fase 1 mostrou ser imprevisível, e passa a ser "quanto risco a eleição acrescenta a esta ação ou carteira?".
 
 A volatilidade é previsível: ela se agrupa no tempo (dias agitados vêm seguidos de dias agitados). Por isso o modelo base, o **HAR** (Corsi, 2009), já tem bom desempenho só com o histórico de preços, e as camadas seguintes precisam vencê-lo.
 
-| Quem usa | Pergunta que o termômetro responde |
+| Quem usa | Pergunta que o Sismo responde |
 |---|---|
 | Gestor ou assessor de investimentos | Quanto o risco da carteira do cliente sobe na campanha? Quais posições concentram esse risco? |
 | Mesa de risco de uma corretora | Que ativos merecem margem de garantia ou limite maior perto do voto? |
 | Investidor pessoa física | Minha carteira está mais exposta à eleição do que eu imagino? |
 | Imprensa financeira | Qual setor costuma reagir mais em semana de eleição? |
 
-**O que difere do que já existe.** O VIX Brasil (S&P/B3) e os índices de incerteza (como o IIE-Br, da FGV) medem o risco do mercado como um todo, não ativo por ativo, e não separam a parte eleitoral. Relatórios de corretoras são qualitativos. O termômetro dá um número por ativo e por carteira, com a parcela eleitoral destacada, um histórico medido em todas as eleições desde 2010 e o desempenho do modelo validado fora da amostra.
+**O que difere do que já existe.** O VIX Brasil (S&P/B3) e os índices de incerteza (como o IIE-Br, da FGV) medem o risco do mercado como um todo, não ativo por ativo, e não separam a parte eleitoral. Relatórios de corretoras são qualitativos. O Sismo dá um número por ativo e por carteira, com a parcela eleitoral destacada, um histórico medido em todas as eleições desde 2010 e o desempenho do modelo validado fora da amostra.
 
 **Neutralidade política.** Nenhuma variável identifica candidato, partido ou quem lidera as pesquisas. Usamos só o calendário, a quantidade de pesquisas, quão acirrada está a disputa e o tamanho das mudanças nas pesquisas. O produto mede "quanto risco a disputa acrescenta", e não "quem é melhor para o mercado".
 
@@ -133,7 +137,7 @@ Como as notícias só existem desde 2018, cada camada eleitoral tem também uma 
 
 ### F2.7 Aplicação (`app_risco.py`)
 
-![Painel do Termômetro de Risco Eleitoral (dados sintéticos de teste)](docs/app_risco_painel.png)
+![Painel do Sismo (dados sintéticos de teste)](docs/app_risco_painel.png)
 
 ![Aba Carteira (dados sintéticos de teste)](docs/app_risco_carteira.png)
 
@@ -195,7 +199,7 @@ streamlit run app_risco.py
 **Arquivos da Fase 2:**
 
 ```
-├── app_risco.py            # aplicação do termômetro (Streamlit)
+├── app_risco.py            # aplicação do Sismo (Streamlit)
 ├── servico_risco.py        # previsão atual, ranking, carteira, cenários, linha do tempo
 ├── coletar_pesquisas.py    # pesquisas eleitorais da Wikipédia
 ├── eleicoes.py             # calendário eleitoral e variáveis de pesquisa (neutras)
@@ -213,7 +217,7 @@ streamlit run app_risco.py
 - As notícias de mercado só existem desde 2018, então as camadas com notícias têm só as eleições de 2018 e 2022 no treino.
 - Cada eleição tem um contexto próprio (pandemia, crise fiscal, privatizações); o modelo mede um efeito médio.
 - As pesquisas vêm da Wikipédia, mantida por voluntários; vale conferir os dados com os institutos.
-- O termômetro estima risco, não direção, e não é recomendação de investimento.
+- O Sismo estima risco, não direção, e não é recomendação de investimento.
 
 **Referências da Fase 2**
 

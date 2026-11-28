@@ -1,5 +1,5 @@
 """
-Configuração central do AlphaPulse. Todos os módulos leem daqui.
+Configuração central do Sismo (Fase 2) e do AlphaPulse (Fase 1). Todos os módulos leem daqui.
 """
 
 CONFIG = {
@@ -50,7 +50,7 @@ CONFIG = {
         "usar_resumo": False,          # True = título + resumo; False = só o título
     },
 
-    # --- Termômetro de Risco Eleitoral ---
+    # --- Sismo (Fase 2): previsão de volatilidade por ativo e risco eleitoral ---
     "risco": {
         "inicio": "2009-01-01",        # cobre as eleições gerais de 2010 a 2026
         "pasta": "dados/risco",

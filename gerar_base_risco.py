@@ -1,5 +1,5 @@
 """
-Gera a base do Termômetro de Risco Eleitoral, um arquivo por ativo em dados/risco/:
+Gera a base do Sismo, um arquivo por ativo em dados/risco/:
 
   preços (yfinance)            -> volatilidade diária, variáveis HAR e alvos
   notícias de mercado          -> sentimento do FinBERT (dados/base_diaria_BVSP.csv, de gerar_base.py)
@@ -175,7 +175,7 @@ def main(cfg, ativos=None, coletar_politica=True):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="Gera a base do Termômetro de Risco Eleitoral.")
+    ap = argparse.ArgumentParser(description="Gera a base do Sismo.")
     ap.add_argument("--ativos", nargs="+")
     ap.add_argument("--sem-politica", action="store_true",
                     help="não coleta notícias políticas (usa as já salvas, se houver)")

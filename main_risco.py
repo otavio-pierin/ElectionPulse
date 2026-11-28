@@ -1,5 +1,5 @@
 """
-Termômetro de Risco Eleitoral: previsão de volatilidade em camadas, com walk-forward.
+Sismo: previsão de volatilidade em camadas, com walk-forward.
 
 Camadas (cada uma acrescenta variáveis à anterior):
   har              HAR: volatilidade do último dia, semana e mês           (modelo base da literatura)
