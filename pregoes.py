@@ -12,6 +12,28 @@ COLUNAS = {"Open": "Abertura", "High": "Maxima", "Low": "Minima", "Close": "Fech
            "Adj Close": "Fechamento_Ajustado", "Volume": "Volume"}
 
 
+def remover_dias_sem_negociacao(df, ticker=""):
+    """
+    Remove os dias em que o Yahoo não registra negócio. Sem isso, a variância desses dias
+    vira quase zero (ou salta quando a série volta) e distorce os modelos: a Suzano (SUZB3)
+    aparece "congelada" de 2009 a 2017, antes de as ações passarem a ser negociadas, e o
+    Bradesco (BBDC4) tem preços sem volume de jan a mai/2009 (com um salto de nível no fim)
+    e congelados de mar a jul/2010.
+      - todos os ativos: dias com máxima = mínima e volume zero (preço repetido);
+      - ações (volume quase sempre positivo): também os dias com volume zero.
+    No câmbio e no índice o volume pode faltar sem que falte negócio, por isso a segunda
+    regra não vale para eles.
+    """
+    sem_volume = df["Volume"].fillna(0) == 0
+    parado = (df["Maxima"] == df["Minima"]) & sem_volume
+    if not ticker.startswith("^") and (~sem_volume).mean() > 0.5:
+        parado |= sem_volume
+    if parado.any():
+        print(f"[pregões] {ticker}: {int(parado.sum())} dias sem negociação removidos "
+              f"(entre {df.index[parado][0]:%d/%m/%Y} e {df.index[parado][-1]:%d/%m/%Y})")
+    return df[~parado]
+
+
 def baixar_pregoes(ticker, inicio, fim=None, fuso="America/Sao_Paulo", tentativas=3):
     """
     Baixa OHLCV diário e devolve um DataFrame indexado pela data do pregão.
@@ -37,6 +59,7 @@ def baixar_pregoes(ticker, inicio, fim=None, fuso="America/Sao_Paulo", tentativa
     df.index = pd.DatetimeIndex(pd.to_datetime(df.index).tz_localize(None).normalize()).as_unit("ns")
     df.index.name = "Data"
     df = df[~df.index.duplicated(keep="last")].dropna(subset=["Fechamento"]).sort_index()
+    df = remover_dias_sem_negociacao(df, ticker)
 
     agora = pd.Timestamp.now(tz=fuso)
     if df.index[-1].date() == agora.date() and agora.hour < 18:

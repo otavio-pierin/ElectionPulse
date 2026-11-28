@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 PISO_VAR = 1e-8                   # evita log(0) em dias sem oscilação registrada
+MAX_DIAS_ENTRE_PREGOES = 7        # feriados longos (Carnaval, fim de ano) ficam abaixo disso
 
 FEATURES_HAR = ["lrv_d", "lrv_w", "lrv_m"]
 FEATURES_PRECO = ["lrv_q", "lrv_l1", "lrv_l2", "lrv_l3", "lrv_l4", "r", "r_neg", "vol_var"]
@@ -37,7 +38,12 @@ def variancia_diaria(df):
         noite = np.log(a / f_ant) ** 2
         gk = 0.5 * np.log(mx / mn) ** 2 - (2 * np.log(2) - 1) * np.log(f / a) ** 2
         r2 = np.log(f / f_ant) ** 2
-    valido = (a > 0) & (mx > 0) & (mn > 0) & (f > 0) & (mx > mn) & (mx >= np.maximum(a, f) * 0.999) \
+    # Depois de um buraco longo na série (dias sem negociação removidos em pregoes.py), o
+    # "salto da noite" acumularia semanas de variação num dia só: ele é ignorado nesse dia.
+    buraco = pd.Series(df.index, index=df.index).diff().dt.days > MAX_DIAS_ENTRE_PREGOES
+    noite = noite.mask(buraco, 0.0)
+    r2 = r2.mask(buraco)
+    valido =(a > 0) & (mx > 0) & (mn > 0) & (f > 0) & (mx > mn) & (mx >= np.maximum(a, f) * 0.999) \
         & (mn <= np.minimum(a, f) * 1.001)
     var = (noite.fillna(0) + gk).where(valido, r2)
     return var.clip(lower=PISO_VAR)
