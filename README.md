@@ -1031,4 +1031,4 @@ Arquivos sem o sufixo `_direcao_` ou `_risco_` (como `metricas_comparacao.csv` e
 
 ---
 
-**Autores:** _[nomes dos integrantes]_ · Sistemas de Informação, Universidade Federal de Viçosa (UFV)
+**Autores:** _Otavio Pierin, Lucas Brasil, Gustavo Camargo_ · Sistemas de Informação, Universidade Federal de Viçosa (UFV)
