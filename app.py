@@ -29,7 +29,7 @@ import streamlit as st
 import servico_app as S
 from config import CONFIG
 
-st.set_page_config(page_title="ElectionPulse", page_icon="📈", layout="wide")
+st.set_page_config(page_title="Sismo", page_icon="📈", layout="wide")
 
 VERDE, VERMELHO, CINZA, AZUL = "#1B7F5B", "#B3392F", "#8A94A0", "#2E6DA4"
 st.markdown(f"""
@@ -112,7 +112,7 @@ if "versao" not in st.session_state:
 
 info = S.info_modelo_sentimento()
 with st.sidebar:
-    st.title("ElectionPulse")
+    st.title("Sismo")
     st.caption("Monitor de sentimento das notícias financeiras do Ibovespa, com IA validada.")
     if st.button("Atualizar preços e notícias", use_container_width=True):
         with st.status("Atualizando: preços, notícias novas e sentimento...", expanded=False):
@@ -133,7 +133,7 @@ if base is None or noticias is None:
     st.stop()
 
 fb = S.resumo_finbert(tabelas)
-st.header("ElectionPulse · Ibovespa")
+st.header("Sismo · Ibovespa")
 if not info["ajustado"]:
     st.warning("O app está usando o FinBERT original. Para usar o ajustado (88% de acerto), defina "
                '`"modelo": "modelos_finbert/finbert-pt-br-ft"` em config.py e rode `python gerar_base.py`.')
