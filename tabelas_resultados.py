@@ -40,8 +40,10 @@ def br_sinal(x, casas=1):
     return ("+" if x >= 0 else "−") + br(abs(x), casas)
 
 
-def nome_curto(rotulo):
+def nome_curto(rotulo, com_noticias=False):
     """'+ calendário eleitoral (sem notícias) · GBM' -> '+ calendário eleitoral · GBM'."""
+    if com_noticias:          # as duas versões estão na tabela: mantém a marca "sem notícias"
+        return rotulo.replace("Linear (HAR-X)", "Linear")
     for trecho in (" (sem notícias de mercado)", " (pré-teste, sem notícias)", " (sem notícias)"):
         rotulo = rotulo.replace(trecho, " (pré-teste)" if "pré-teste" in trecho else "")
     return rotulo.replace("Linear (HAR-X)", "Linear")
@@ -70,13 +72,14 @@ def tabela_modelos(r, escopo):
     har = r.loc[r["combo"] == "har", "qlike"]
     q_har = har.iloc[0] if len(har) else np.nan
     melhor = r["qlike"].min()
+    com_noticias = r["combo"].str.startswith("noticias").any()
     n = int(r["ativos"].max())
     linhas = ["| Modelo | QLIKE | Ganho sobre o HAR | RMSE (p.p.) | R² (log) | Acurácia de regime "
               "| Ganho sobre a base (p.p.) | Ativos com acurácia significativa | Melhor que o HAR (DM) "
               "| Melhor que a camada anterior (DM) |",
               "|---|---|---|---|---|---|---|---|---|---|"]
     for _, x in r.iterrows():
-        nome = nome_curto(x["rotulo"])
+        nome = nome_curto(x["rotulo"], com_noticias)
         destaque = x["qlike"] == melhor
         q = f"**{br(x['qlike'])}**" if destaque else br(x["qlike"])
         nome = f"**{nome}**" if destaque else nome
